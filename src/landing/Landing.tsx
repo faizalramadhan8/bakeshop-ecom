@@ -46,7 +46,11 @@ type Lokasi =
   | { s: "gagal" };
 
 const IMG = "/shop/landing";
-const WADAH = "mx-auto max-w-6xl px-4 sm:px-6";
+// Lebar isi landing (6 Des 2026): max-w-6xl (1152 px) menyisakan ±180 px
+// kosong di tiap sisi layar laptop 1512 px, dan Fai menilainya "terlalu ke
+// tengah". 88rem (1408 px) mengisi layar laptop; paragraf tetap dibatasi
+// lebarnya sendiri (max-w-lg dst.), jadi baris teks tidak ikut memanjang.
+const WADAH = "mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10";
 
 export function Landing() {
   const [branches, setBranches] = useState<Branch[] | null>(null);
