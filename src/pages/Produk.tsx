@@ -553,7 +553,7 @@ type HargaPaket = {
   tier: { min_qty: number; price: number; note?: string } | null;
 };
 
-function hitungHargaPaket(product: EcomProductDetail, qty: number): HargaPaket {
+export function hitungHargaPaket(product: EcomProductDetail, qty: number): HargaPaket {
   const polos: HargaPaket = {
     lineTotal: Math.round(product.price * qty),
     unitPrice: product.price,

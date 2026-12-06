@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { adminApi, decodeToken, type EcomAdminProduct } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { useUrlQueryState } from "@/lib/useUrlQueryState";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -63,7 +64,7 @@ export function AdminProdukList() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
       return;
     }
     let cancelled = false;
@@ -87,14 +88,14 @@ export function AdminProdukList() {
 
   return (
     <AdminShell
-      title="Produk Toko Rumah"
-      subtitle="Katalog sendiri — tidak muncul di kasir toko Bekasi"
+      title="Produk Toko Online"
+      subtitle="Produk kasir Bekasi: di sini hanya tampilan online-nya. Produk khusus online (tidak dijual di kasir) dikelola penuh di sini."
       headerRight={
         <Link
           to="/admin/produk/baru"
           className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl text-white text-sm font-black bg-gradient-to-r from-cherry-500 to-cherry-600 active:scale-[0.98]"
         >
-          <Plus size={15} aria-hidden="true" /> Tambah Produk
+          <Plus size={15} aria-hidden="true" /> Produk Khusus Online
         </Link>
       }
     >
@@ -245,7 +246,10 @@ export function AdminProdukList() {
                         )}
                       </div>
                       <p className="text-xs text-ink-500">
-                        SKU: {p.sku} · Stok: {p.stock_ecom}
+                        SKU: {p.sku} · Stok: {p.stock_ecom} ·{" "}
+                        <span className={p.online_only ? "font-bold text-cherry-600" : ""}>
+                          {p.online_only ? "Khusus online" : "Dari kasir"}
+                        </span>
                       </p>
                     </div>
                     <div className="text-right shrink-0">

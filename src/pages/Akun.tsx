@@ -4,6 +4,7 @@ import { MapPin, Receipt, LogOut, ChevronRight, User, UserCog, Heart, Bell, Bell
 import toast from "react-hot-toast";
 import { decodeToken, setToken } from "@/lib/api";
 import { isSubscribed, requestPushPermission, unsubscribeFromPush, pushSupported } from "@/lib/push";
+import { urlUtama } from "@/lib/alamat";
 
 export function Akun() {
   const claims = decodeToken();
@@ -172,7 +173,7 @@ export function Akun() {
       <button
         onClick={() => {
           setToken(null);
-          window.location.href = "/";
+          window.location.href = urlUtama("/");
         }}
         className="w-full mt-4 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold border border-cherry-200 text-ink-700 hover:bg-cherry-50 transition-colors"
       >

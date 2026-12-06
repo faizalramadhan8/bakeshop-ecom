@@ -2,6 +2,9 @@ import { Store, Home, Layers } from "lucide-react";
 
 export type Tempat = "" | "home" | "store";
 
+/** Lihat catatan di PilihTempat. */
+export const SATU_TOKO_ONLINE = true;
+
 /**
  * Pemilih tempat untuk panel admin ecom.
  *
@@ -17,7 +20,7 @@ export function PilihTempat({
   value,
   onChange,
   namaRumah = "Online Rumah",
-  namaToko = "Toko Bekasi",
+  namaToko = "Online Bekasi",
   className = "",
 }: {
   value: Tempat;
@@ -26,6 +29,12 @@ export function PilihTempat({
   namaToko?: string;
   className?: string;
 }) {
+  // Toko online rumah (Cilangkap) digabung ke Bekasi 6 Des 2026 (migration
+  // 000092): tinggal SATU toko online, jadi "Gabungan" = Bekasi dan pemilih
+  // ini tidak punya arti. Disembunyikan; halaman memakai nilai bawaan ""
+  // (semua toko = Bekasi). Hidupkan lagi saat toko online per cabang
+  // (tahap berikutnya) menghadirkan lebih dari satu toko.
+  if (SATU_TOKO_ONLINE) return null;
   const opsi: { v: Tempat; label: string; Icon: typeof Store }[] = [
     { v: "", label: "Gabungan", Icon: Layers },
     { v: "home", label: namaRumah, Icon: Home },

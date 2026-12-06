@@ -27,6 +27,24 @@
   /* Extra breakpoint xs untuk mid-tier phone (~384px+). Cegah element
      cramp di sticky bars saat viewport 320-360px (iPhone SE 1st gen dst). */
   --breakpoint-xs: 24rem;
+
+  /* Merek payung Toko Bahan Kue Santi (landing page + halaman login, 5 Des
+     2026). SENGAJA terpisah dari cherry-*: cherry ikut warna merek yang
+     dipilih tiap toko (bisa biru), sedangkan pintu depan selalu merah seperti
+     spanduk toko. santi-500 = merah logo. Jangan ditimpa per data-brand. */
+  --color-santi-50:  #FCF3F1;
+  --color-santi-100: #F7E3E0;
+  --color-santi-200: #ECC5C0;
+  --color-santi-500: #C4302B;
+  --color-santi-600: #A8262A;
+  --color-santi-700: #8A1E24;
+  --color-santi-800: #6B181D;
+  --color-ivory:     #FBF7F1;
+  --color-ivory-200: #F2EBE1;
+  --color-arang-900: #2A2320;
+  --color-arang-700: #5A504B;
+  --color-arang-500: #7D726C;
+  --color-garis:     #E6DDD3;
 }
 
 /* ── Warna merek bisa diganti dari Pengaturan (29 Okt 2026) ───────────────

@@ -7,6 +7,7 @@ import { adminApi, decodeToken, type EcomAdminOrderListItem } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -15,6 +16,7 @@ const STATUS_TABS: Array<{ key: string; label: string; hint: string }> = [
   { key: "paid", label: "Perlu Diproses", hint: "sudah bayar, siap packing" },
   { key: "processing", label: "Diproses", hint: "sedang di-pack" },
   { key: "shipped", label: "Dikirim", hint: "sudah kirim ke kurir" },
+  { key: "ready_pickup", label: "Siap Diambil", hint: "menunggu customer datang ke toko" },
   { key: "pending_payment", label: "Nunggu Bayar", hint: "belum ada pembayaran" },
   { key: "completed", label: "Selesai", hint: "sampai ke customer" },
   { key: "cancelled", label: "Batal", hint: "dibatalkan" },
@@ -36,6 +38,7 @@ function statusBadge(status: string): { text: string; className: string } {
     case "paid":            return { text: "Perlu diproses", className: "bg-cherry-100 text-cherry-600" };
     case "processing":      return { text: "Diproses",       className: "bg-blue-100 text-blue-700" };
     case "shipped":         return { text: "Dikirim",        className: "bg-purple-100 text-purple-700" };
+    case "ready_pickup":    return { text: "Siap diambil",   className: "bg-teal-100 text-teal-700" };
     case "completed":       return { text: "Selesai",        className: "bg-emerald-100 text-emerald-700" };
     case "cancelled":       return { text: "Batal",          className: "bg-red-100 text-red-700" };
     case "expired":         return { text: "Expired",        className: "bg-ink-100 text-ink-700" };
@@ -88,7 +91,7 @@ export function AdminPesananList() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 
@@ -258,6 +261,7 @@ export function AdminPesananList() {
             <p className="text-xs text-ink-500 mt-1">
               {status === "paid" && "Semua pesanan baru sudah diproses."}
               {status === "shipped" && "Belum ada yang dikirim."}
+              {status === "ready_pickup" && "Tidak ada pesanan yang menunggu diambil."}
             </p>
           </div>
         ) : (

@@ -1,8 +1,10 @@
+import { SATU_TOKO_ONLINE } from "@/components/PilihTempat";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Edit3, X, Save, Loader2, Ticket } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi, decodeToken, type VoucherAdmin } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -41,12 +43,12 @@ export function AdminVoucher() {
   const [isActive, setIsActive] = useState(true);
   // Toko pemilik voucher. Bu Santi 30 Okt 2026: "jangan sampai yang kepotong
   // malah toko lain" — jadi tiap kode milik satu toko, tanpa pilihan "semua".
-  const [location, setLocation] = useState<"home" | "store">("home");
+  const [location, setLocation] = useState<"home" | "store">("store");
 
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
       return;
     }
     load();
@@ -65,7 +67,7 @@ export function AdminVoucher() {
     setEditingId(null);
     setCode(""); setDescription(""); setType("percent"); setValue("");
     setMinSubtotal("0"); setMaxDiscount(""); setUsageLimit("0");
-    setStartsAt(""); setExpiresAt(""); setIsActive(true); setLocation("home");
+    setStartsAt(""); setExpiresAt(""); setIsActive(true); setLocation("store");
   };
 
   const openCreate = () => { resetForm(); setShowForm(true); };
@@ -81,7 +83,7 @@ export function AdminVoucher() {
     setStartsAt(isoToDateInput(v.starts_at));
     setExpiresAt(isoToDateInput(v.expires_at));
     setIsActive(v.is_active);
-    setLocation(v.location === "store" ? "store" : "home");
+    setLocation(v.location === "home" ? "home" : "store");
     setShowForm(true);
   };
 
@@ -165,12 +167,15 @@ export function AdminVoucher() {
                   className="px-4 py-3 rounded-xl border border-cherry-200 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-cherry-500/30 focus:border-cherry-400"
                 />
               </div>
+              {/* Satu toko online tersisa (rumah digabung ke Bekasi 6 Des 2026):
+                  voucher selalu untuk Bekasi, pilihannya disembunyikan. */}
+              {!SATU_TOKO_ONLINE && (
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label className="text-xs font-bold text-ink-700 uppercase tracking-wider">Berlaku di toko *</label>
                 <div className="flex gap-2">
                   {([
                     { v: "home" as const, label: "Online Rumah" },
-                    { v: "store" as const, label: "Toko Bekasi" },
+                    { v: "store" as const, label: "Online Bekasi" },
                   ]).map((o) => (
                     <button
                       key={o.v}
@@ -191,6 +196,7 @@ export function AdminVoucher() {
                   yang berisi dua toko, tagihan toko lain tidak ikut berkurang.
                 </p>
               </div>
+              )}
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label className="text-xs font-bold text-ink-700 uppercase tracking-wider">Deskripsi (opsional)</label>
                 <input
@@ -379,7 +385,7 @@ export function AdminVoucher() {
                           angka yang sama terlihat identik, padahal yang satu
                           tidak pernah berlaku di toko satunya. */}
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-ink-100 text-ink-700">
-                        {v.location === "store" ? "Toko Bekasi" : "Online Rumah"}
+                        {v.location === "store" ? "Online Bekasi" : "Online Rumah"}
                       </span>
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-cherry-100 text-cherry-600">
                         {v.type === "percent"

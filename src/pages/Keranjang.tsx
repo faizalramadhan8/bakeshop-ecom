@@ -102,11 +102,11 @@ export function Keranjang() {
     if (!cart) return [];
     const urut = ["home", "store"];
     return [...cart.items].sort(
-      (a, b) => urut.indexOf(a.location || "home") - urut.indexOf(b.location || "home"));
+      (a, b) => urut.indexOf(a.location || "store") - urut.indexOf(b.location || "store"));
   }, [cart]);
 
   const multiToko = useMemo(() => {
-    const set = new Set((cart?.items ?? []).map((i) => i.location || "home"));
+    const set = new Set((cart?.items ?? []).map((i) => i.location || "store"));
     return set.size > 1;
   }, [cart]);
 
@@ -250,7 +250,7 @@ export function Keranjang() {
               const isSelected = selectedIds.has(it.id);
               const prev = itemsOrdered[idx - 1];
               const kepalaToko =
-                multiToko && (!prev || (prev.location || "home") !== (it.location || "home"));
+                multiToko && (!prev || (prev.location || "store") !== (it.location || "store"));
               const grup = cart.groups?.find((g) => g.location === it.location);
               const kurangMin =
                 grup && grup.min_order_amount > 0 && grup.subtotal < grup.min_order_amount

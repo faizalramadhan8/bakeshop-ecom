@@ -1,3 +1,4 @@
+import { urlUtama } from "@/lib/alamat";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Mail, KeyRound, Loader2, Send, Check, Eye, EyeOff } from "lucide-react";
@@ -8,7 +9,6 @@ import { BakeryLogo } from "@/components/BakeryLogo";
 type Step = "email" | "otp";
 
 export function LupaPassword() {
-  const navigate = useNavigate();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -73,7 +73,7 @@ export function LupaPassword() {
         new_password: newPwd,
       });
       toast.success("Password baru berhasil. Silakan login.");
-      setTimeout(() => navigate("/"), 1500);
+      setTimeout(() => { window.location.href = urlUtama("/masuk"); }, 1500);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal reset password");
     } finally {
@@ -90,13 +90,15 @@ export function LupaPassword() {
         </div>
 
         <div className="bg-white rounded-2xl border border-cherry-200 p-6 shadow-sm">
-          <Link
-            to="/"
+          {/* <a>, bukan <Link>: halaman login ada di domain utama (/masuk,
+              aplikasi POS), di luar router storefront. */}
+          <a
+            href={urlUtama("/masuk")}
             className="inline-flex items-center gap-2 text-sm text-ink-700 hover:text-ink-900 mb-4"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             Kembali ke Login
-          </Link>
+          </a>
 
           {step === "email" ? (
             <>

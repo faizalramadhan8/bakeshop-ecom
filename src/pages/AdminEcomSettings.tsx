@@ -1,3 +1,4 @@
+import { SATU_TOKO_ONLINE } from "@/components/PilihTempat";
 // AdminEcomSettings — Sprint 4 Chunk 5 (31 Jul 2026).
 // Konfigurasi storefront (min order, WA contact, announcement bar, payment
 // toggles, store info). Singleton row di BE (id='default').
@@ -14,6 +15,7 @@ import {
 } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { PALET } from "@/lib/brandTheme";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -21,7 +23,7 @@ export function AdminEcomSettings() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 
@@ -32,20 +34,32 @@ export function AdminEcomSettings() {
   // Toko yang sedang diatur. Tiap tempat punya nama, logo, warna, nomor WA,
   // dan ALAMAT JEMPUT sendiri — satu alamat untuk dua toko berarti ongkir
   // salah satunya dihitung dari titik yang keliru, diam-diam.
-  const [tempat, setTempat] = useState<"home" | "store">("home");
+  const [tempat, setTempat] = useState<"home" | "store">("store");
 
   // Sprint 5 Chunk 7 — lookup untuk Homepage CMS section (pinned products + featured cats).
   const [products, setProducts] = useState<EcomAdminProduct[]>([]);
   const [categories, setCategories] = useState<EcomCategoryAdmin[]>([]);
 
+  // Nomor permintaan terakhir. Pindah tab cepat (Rumah → Bekasi) bisa
+  // membuat jawaban tab lama datang BELAKANGAN dan menimpa form tab baru;
+  // menekan Simpan lalu menulis pengaturan Rumah ke baris Bekasi.
+  const nomorMuat = useRef(0);
   useEffect(() => {
+    const nomor = ++nomorMuat.current;
     setLoading(true);
     setDirty(false);
     adminApi.getSettings(tempat)
-      .then((s) => setData(s))
-      .catch((err) => toast.error(err instanceof Error ? err.message : "Gagal load"))
-      .finally(() => setLoading(false));
+      .then((s) => { if (nomor === nomorMuat.current) setData(s); })
+      .catch((err) => { if (nomor === nomorMuat.current) toast.error(err instanceof Error ? err.message : "Gagal load"); })
+      .finally(() => { if (nomor === nomorMuat.current) setLoading(false); });
   }, [tempat]);
+
+  // Pindah tab membuang isian yang belum disimpan, jadi tanya dulu.
+  const gantiTempat = (t: "home" | "store") => {
+    if (t === tempat) return;
+    if (dirty && !window.confirm("Perubahan di tab ini belum disimpan. Pindah tab dan buang perubahannya?")) return;
+    setTempat(t);
+  };
 
   useEffect(() => {
     // Lookup untuk Homepage section — tidak bergantung tempat.
@@ -88,8 +102,12 @@ export function AdminEcomSettings() {
       return;
     }
     setSaving(true);
+    const nomor = nomorMuat.current;
     try {
       const resp = await adminApi.updateSettings(data, tempat);
+      // Tab sudah berganti selagi menyimpan: jangan timpa form tab baru
+      // dengan jawaban tab lama (Simpan berikutnya akan menulis baris salah).
+      if (nomor !== nomorMuat.current) { toast.success("Pengaturan tersimpan"); return; }
       setData(resp);
       setDirty(false);
       toast.success("Pengaturan tersimpan");
@@ -131,7 +149,7 @@ export function AdminEcomSettings() {
             di layar yang sama terlihat seperti mengubah satu-satunya toko,
             padahal yang berubah cuma salah satu. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PilihTempatToko value={tempat} onChange={setTempat} />
+          {!SATU_TOKO_ONLINE && <PilihTempatToko value={tempat} onChange={gantiTempat} />}
           <span className="text-xs text-ink-500">
             Pengaturan di bawah berlaku untuk toko yang dipilih saja.
           </span>
@@ -141,13 +159,14 @@ export function AdminEcomSettings() {
             server, yang isinya alamat toko satunya. Salah tanpa pesan salah —
             jadi diperingatkan di sini, bukan dibiarkan ketahuan dari tarif
             yang ganjil. */}
-        {!(data.store_pickup_address || "").trim() && (
+        {(!(data.store_pickup_address || "").trim() || !(data.store_pickup_area_id || "").trim()) && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2 text-xs text-amber-900">
             <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              <b>Alamat jemput toko ini belum diisi.</b> Ongkir akan dihitung dari
-              alamat cadangan di server — bisa jadi alamat toko satunya, dan
-              tarifnya salah tanpa pesan error. Isi di bagian Info Toko di bawah.
+              <b>Alamat jemput toko ini belum lengkap.</b> Selama Alamat Pickup dan
+              Biteship Area ID kosong, ongkir tidak bisa dihitung dan customer
+              tidak bisa memilih kurir. Isi di bagian Info Toko di bawah, plus
+              Titik Lokasi supaya Gojek dan Grab ikut muncul.
             </span>
           </div>
         )}
@@ -180,6 +199,13 @@ export function AdminEcomSettings() {
               // dibiarkan ketahuan dari tarif yang ganjil berminggu-minggu.
               if (nyala && !(data.store_pickup_address || "").trim()) {
                 toast.error("Isi Alamat Pickup dulu — ongkir dihitung dari sana.");
+                return;
+              }
+              // Tanpa Area ID backend menolak menghitung ongkir (tidak lagi
+              // memakai tarif cadangan), jadi toko yang tayang tanpa area
+              // tidak bisa menerima pesanan kirim sama sekali.
+              if (nyala && !(data.store_pickup_area_id || "").trim()) {
+                toast.error("Isi Biteship Area ID dulu — tanpa itu ongkir tidak bisa dihitung.");
                 return;
               }
               patch("storefront_enabled", nyala);
@@ -221,13 +247,13 @@ export function AdminEcomSettings() {
               onGanti={(url) => patch("store_logo", url)}
             />
           </Field>
-          {tempat === "home" && (
+          {(
             <>
           {/* Warna merek. Pilihan terbatas, bukan pemilih warna bebas: tiap
               palet butuh dua belas nada yang serasi, dan satu warna bebas
               akan menghasilkan kombinasi yang kontrasnya gagal dan
               tulisannya tidak terbaca. */}
-          <Field label="Warna Toko" hint="Mengubah seluruh tampilan storefront. Berlaku untuk semua pengunjung.">
+          <Field label="Warna Toko" hint="Warna toko online yang dipilih di atas, di alamat cabangnya sendiri.">
             <div className="flex flex-wrap gap-2">
               {PALET.map((p) => {
                 const dipilih = (data.brand_color || "") === p.v;
@@ -336,7 +362,11 @@ export function AdminEcomSettings() {
             bukan ditampilkan sebagai isian yang tersimpan tapi tidak pernah
             dibaca; isian semacam itu lebih berbahaya daripada fitur yang
             belum ada, karena terlihat sudah beres. */}
-        {tempat === "home" ? (
+        {/* Sejak Tahap 3 (5 Des 2026) tiap toko online punya alamatnya
+            sendiri, jadi WA, banner, tampilan beranda, warna, dan metode
+            pembayaran ikut per toko — dibaca dari baris pengaturan toko yang
+            alamatnya dibuka customer. */}
+        {(
           <>
         <Section icon={<MessageCircle size={16} />} title="Kontak WhatsApp" desc="Nomor untuk floating button WA di storefront.">
           <Field label="Nomor WhatsApp" hint="Format Indonesia (08xxx atau 628xxx). Diconvert otomatis ke wa.me link.">
@@ -419,7 +449,11 @@ export function AdminEcomSettings() {
             </Field>
           </div>
 
-          {/* Pinned products */}
+          {/* Pinned products — daftar produk di panel ini hanya katalog
+              rumah, jadi untuk tab Bekasi pemilihnya disembunyikan:
+              memilih produk rumah untuk beranda Bekasi tidak akan pernah
+              tampil (katalog Bekasi disaring per toko). */}
+          {(
           <div className="pt-2 border-t border-cherry-100">
             <MultiSelectChips
               icon={<Package size={13} />}
@@ -433,6 +467,7 @@ export function AdminEcomSettings() {
               max={12}
             />
           </div>
+          )}
 
           {/* Featured categories */}
           <div className="pt-2 border-t border-cherry-100">
@@ -525,15 +560,6 @@ export function AdminEcomSettings() {
 
         {/* Section: Notification */}
           </>
-        ) : (
-          <div className="bg-cherry-50/60 border border-cherry-100 rounded-xl p-3 text-xs text-ink-700 flex items-start gap-2">
-            <Info size={12} className="shrink-0 mt-0.5 text-cherry-500" aria-hidden="true" />
-            <div>
-              Nomor WA, banner pengumuman, tampilan beranda, dan metode
-              pembayaran berlaku untuk <b>seluruh storefront</b> — satu untuk
-              dua toko. Aturnya di tab <b>Online Rumah</b>.
-            </div>
-          </div>
         )}
 
         <Section icon={<Mail size={16} />} title="Notifikasi" desc="Toggle email + push saat status order berubah.">
@@ -1003,7 +1029,7 @@ function PilihTempatToko({
 }: { value: "home" | "store"; onChange: (v: "home" | "store") => void }) {
   const opsi = [
     { v: "home" as const, label: "Online Rumah" },
-    { v: "store" as const, label: "Toko Bekasi" },
+    { v: "store" as const, label: "Online Bekasi" },
   ];
   return (
     <div role="group" aria-label="Pilih toko" className="inline-flex gap-1 p-1 rounded-xl bg-cherry-50 border border-cherry-100">

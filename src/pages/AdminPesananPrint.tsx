@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Printer, AlertCircle } from "lucide-react";
 import { adminApi, decodeToken, type CustomerOrderDetail } from "@/lib/api";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -32,7 +33,7 @@ export function AdminPesananPrint() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 
@@ -43,7 +44,7 @@ export function AdminPesananPrint() {
   // untuk ditempel di paket", dan itu kebutuhan harian. Surat jalan A4 tetap
   // tersedia untuk yang butuh daftar barang saat packing.
   const [mode, setMode] = useState<"label" | "label4up" | "slip">("label");
-  const [pengirim, setPengirim] = useState({ nama: "Toko Bahan Kue Santi", alamat: "", telepon: "" });
+  const pengirim = { nama: "Toko Bahan Kue Santi", alamat: "", telepon: "" };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,15 +88,25 @@ export function AdminPesananPrint() {
   // Alamat pengirim diambil dari Pengaturan — sumber yang sama dengan titik
   // jemput kurir, jadi tidak mungkin beda dengan yang dipakai hitung ongkir.
   // Best-effort: kalau gagal, label tetap tercetak tanpa blok pengirim.
+  //
+  // Per TOKO pesanan (Tahap 3): satu cetakan bisa berisi pesanan Rumah dan
+  // Bekasi, dan label Bekasi tidak boleh mencetak alamat rumah sebagai
+  // pengirim (paket retur akan pulang ke tempat yang salah).
+  const [pengirimToko, setPengirimToko] = useState<Record<string, { nama: string; alamat: string; telepon: string }>>({});
   useEffect(() => {
-    adminApi.getSettings()
-      .then((st) => setPengirim({
-        nama: st.store_name || "Toko Bahan Kue Santi",
-        alamat: st.store_pickup_address || "",
-        telepon: st.store_pickup_phone || "",
-      }))
-      .catch(() => { /* biarkan default */ });
-  }, []);
+    const tempat = Array.from(new Set(orders.map((o) => o.location || "store")));
+    tempat.forEach((loc) => {
+      if (pengirimToko[loc]) return;
+      adminApi.getSettings(loc)
+        .then((st) => setPengirimToko((prev) => ({ ...prev, [loc]: {
+          nama: st.store_name || "Toko Bahan Kue Santi",
+          alamat: st.store_pickup_address || "",
+          telepon: st.store_pickup_phone || "",
+        } })))
+        .catch(() => { /* biarkan default */ });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders]);
 
   return (
     <>
@@ -214,7 +225,7 @@ export function AdminPesananPrint() {
             ) : (
               <div className={mode === "label" ? "print-label" : "print-label4up"}>
                 {orders.map((o) => (
-                  <ShippingLabel key={o.id} order={o} pengirim={pengirim} />
+                  <ShippingLabel key={o.id} order={o} pengirim={pengirimToko[o.location || "store"] ?? pengirim} />
                 ))}
               </div>
             )}
@@ -244,6 +255,30 @@ function ShippingLabel({
 }) {
   const addr = order.shipping.address;
   const totalItems = order.items.reduce((sum, it) => sum + it.quantity, 0);
+  // Ambil di toko: tidak ada kurir maupun alamat. Labelnya jadi penanda di
+  // rak simpan, dibaca kasir saat customer datang: nomor pesanan + nama.
+  if (order.fulfillment === "pickup") {
+    return (
+      <div className="label bg-white text-black p-4 flex flex-col">
+        <p className="text-[18pt] font-black leading-none pb-2 border-b-2 border-black">AMBIL DI TOKO</p>
+        <div className="py-2 border-b border-black">
+          <p className="text-[9pt] uppercase tracking-wider leading-none">No. Pesanan</p>
+          <p className="text-[20pt] font-black font-mono leading-tight">#{order.id.slice(0, 8).toUpperCase()}</p>
+        </div>
+        <div className="py-2 flex-1">
+          <p className="text-[9pt] font-black uppercase tracking-wider leading-none mb-1">Atas nama</p>
+          <p className="text-[16pt] font-black leading-tight">{order.pickup?.customer_name || "—"}</p>
+          {order.pickup?.customer_phone && (
+            <p className="text-[12pt] font-bold leading-tight">{order.pickup.customer_phone}</p>
+          )}
+        </div>
+        <div className="pt-1.5 border-t border-black flex items-end justify-between gap-2">
+          <p className="text-[9pt] font-bold truncate">{order.pickup?.store_name || pengirim.nama}</p>
+          <p className="text-[9pt] font-black shrink-0 whitespace-nowrap">{totalItems} barang</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="label bg-white text-black p-4 flex flex-col">
       {/* Kurir + resi — baris paling atas supaya petugas sortir langsung lihat */}
@@ -337,6 +372,17 @@ function PackingSlip({ order }: { order: CustomerOrderDetail }) {
 
       {/* Recipient — big, easy to read at packing station */}
       <div className="grid grid-cols-2 gap-4 mb-4">
+        {order.fulfillment === "pickup" ? (
+          // Pesanan ambil di toko tidak punya alamat kirim maupun kurir;
+          // tanpa cabang ini slip mencetak blok alamat kosong dan "Kurir —",
+          // dan packer bisa mengira pesanannya harus dikirim.
+          <div className="col-span-2">
+            <p className="text-[10px] font-black uppercase tracking-wider text-ink-500 mb-1">Ambil di toko</p>
+            <p className="text-base font-black text-ink-900">{order.pickup?.customer_name || "—"}</p>
+            {order.pickup?.customer_phone && <p className="text-sm text-ink-700">{order.pickup.customer_phone}</p>}
+            <p className="text-xs text-ink-700 mt-1">Diambil di {order.pickup?.store_name || "toko"}. Simpan di rak pesanan, jangan dikirim.</p>
+          </div>
+        ) : (<>
         <div>
           <p className="text-[10px] font-black uppercase tracking-wider text-ink-500 mb-1">Kirim ke</p>
           <p className="text-base font-black text-ink-900">{addr.recipient_name}</p>
@@ -364,6 +410,7 @@ function PackingSlip({ order }: { order: CustomerOrderDetail }) {
             </>
           )}
         </div>
+        </>)}
       </div>
 
       {/* Items table */}

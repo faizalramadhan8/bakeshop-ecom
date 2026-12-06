@@ -4,6 +4,7 @@ import { Save, AlertCircle, Info, Upload, Camera, Image as ImageIcon, X, Loader2
 import toast from "react-hot-toast";
 import { adminApi, decodeToken, type EcomAdminProduct, type EcomCategoryAdmin, type EcomPriceTier } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -46,7 +47,7 @@ export function AdminProdukEdit() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
       return;
     }
     if (!id) return;
@@ -418,7 +419,7 @@ export function AdminProdukEdit() {
               justru kalimat semacam inilah yang dulu bikin arti kolom stok
               tertukar dan 105 produk menggelembung 914 unit (1 Okt 2026). */}
           <section className="bg-white rounded-2xl border border-cherry-200 p-5">
-            <h2 className="text-sm font-black text-ink-900 mb-3">Stok di Rumah</h2>
+            <h2 className="text-sm font-black text-ink-900 mb-3">{product.online_only ? "Stok Khusus Online" : "Stok"}</h2>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-black text-ink-900 tabular-nums">
                 {product.stock_ecom}
@@ -426,8 +427,9 @@ export function AdminProdukEdit() {
               <span className="text-sm text-ink-500">tersedia</span>
             </div>
             <p className="text-xs text-ink-500 mt-2 leading-relaxed">
-              Rak toko rumah, terpisah dari toko Bekasi. Hanya penjualan online yang
-              mengurangi angka ini.
+              {product.online_only
+                ? "Produk khusus online: stoknya terpisah dari rak toko, hanya penjualan online yang mengurangi angka ini."
+                : "Stok toko Bekasi, satu angka dengan kasir: penjualan di kasir dan online sama-sama mengurangi angka ini. Ubah lewat kasir → Stok → Sesuaikan Stok."}
             </p>
 
             {/* Penyesuaian stok sengaja DIPISAH dari tombol Simpan di atas.
@@ -436,11 +438,16 @@ export function AdminProdukEdit() {
                 stok di form sudah basi, lalu Save menimpa potongan penjualan
                 yang baru terjadi. Di sini stok diset absolut, wajib alasan,
                 dan selalu menulis jejak ke Pergerakan Stok. */}
-            <SesuaikanStok
-              productId={product.id}
-              stokSekarang={product.stock_ecom}
-              onSelesai={muatUlang}
-            />
+            {/* Produk kasir: stok diubah di kasir (Stok → Sesuaikan Stok), satu
+                stok dengan kasir. Produk khusus online: diubah di sini, wajib
+                alasan, selalu menulis Pergerakan Stok. */}
+            {product.online_only && (
+              <SesuaikanStok
+                productId={product.id}
+                stokSekarang={product.stock_ecom}
+                onSelesai={muatUlang}
+              />
+            )}
 
 
             {/* Sprint 3 #16 — Dispatch restock alert kalau produk sudah
@@ -458,10 +465,24 @@ export function AdminProdukEdit() {
               ada di POS, dan POS menyaring produk rumah keluar, jadi produk
               rumah tidak bisa diberi harga kartonan sama sekali. */}
           <section className="bg-white rounded-2xl border border-cherry-200 p-5">
-            <HargaGrosir
-              productId={product.id}
-              hargaNormal={product.ecom_price ?? product.selling_price}
-            />
+            {/* Harga grosir produk toko Bekasi diatur di kasir (Stok → Harga
+                Khusus / Grosir), tempat yang sama dengan harga kasirnya.
+                Mengubahnya dari sini dulu mengubah tier khusus member jadi
+                "semua customer". Toko online memakai tier semua customer. */}
+            {product.online_only ? (
+              <HargaGrosir
+                productId={product.id}
+                hargaNormal={product.ecom_price ?? product.selling_price}
+              />
+            ) : (
+              <>
+                <h2 className="text-sm font-black text-ink-900">Harga Grosir</h2>
+                <p className="mt-1 text-sm text-ink-700 leading-relaxed">
+                  Diatur di kasir: menu <strong>Stok → Harga Khusus / Grosir</strong>. Harga grosir
+                  untuk semua customer otomatis berlaku juga di toko online.
+                </p>
+              </>
+            )}
           </section>
 
           <section className="bg-white rounded-2xl border border-cherry-200 p-5">

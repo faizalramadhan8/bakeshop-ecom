@@ -11,6 +11,7 @@ const STATUS_STYLE: Record<string, { label: string; class: string }> = {
   processing: { label: "Diproses", class: "bg-cherry-100 text-cherry-600" },
   shipped: { label: "Dikirim", class: "bg-cherry-100 text-cherry-600" },
   delivered: { label: "Sampai Tujuan", class: "bg-cherry-100 text-cherry-600" },
+  ready_pickup: { label: "Siap Diambil", class: "bg-emerald-100 text-emerald-700" },
   completed: { label: "Selesai", class: "bg-cherry-200 text-cherry-700" },
   cancelled: { label: "Dibatalkan", class: "bg-ink-500/20 text-ink-700" },
   expired: { label: "Kadaluarsa", class: "bg-ink-500/20 text-ink-700" },
@@ -24,7 +25,9 @@ const TABS = [
   { key: "semua", label: "Semua", match: null as string[] | null },
   { key: "belum-bayar", label: "Belum Bayar", match: ["pending_payment"] },
   { key: "dikemas", label: "Dikemas", match: ["paid", "processing"] },
-  { key: "dikirim", label: "Dikirim", match: ["shipped", "delivered"] },
+  // "Siap diambil" ikut di sini: sama-sama "barangnya sudah keluar dari
+  // gudang, giliranmu menerima".
+  { key: "dikirim", label: "Dikirim / Siap Ambil", match: ["shipped", "delivered", "ready_pickup"] },
   { key: "selesai", label: "Selesai", match: ["completed"] },
 ];
 

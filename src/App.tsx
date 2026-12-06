@@ -91,6 +91,8 @@ export default function App() {
       {/* URUTAN: "baru" harus SEBELUM ":id", kalau tidak kata "baru"
           ke-match sebagai id produk dan halaman tambah tidak pernah terbuka.
           Pola yang sama seperti /admin/pesanan/print. */}
+      {/* Produk baru dari panel = produk KHUSUS ONLINE (tidak tampil di
+          kasir). Produk kasir dibuat di kasir → Stok. */}
       <Route path="/admin/produk/baru" element={<AdminProdukBaru />} />
       <Route path="/admin/produk/:id" element={<AdminProdukEdit />} />
       <Route path="/admin/pergerakan-stok" element={<AdminPergerakanStok />} />

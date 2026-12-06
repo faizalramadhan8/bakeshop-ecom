@@ -20,7 +20,7 @@ import { useSEO } from "@/lib/seo";
  */
 export function Toko() {
   const { location: rawLoc } = useParams<{ location: string }>();
-  const location = rawLoc === "store" ? "store" : "home";
+  const location = rawLoc === "home" ? "home" : "store";
   const toko = useStoreSettings(location);
 
   const [items, setItems] = useState<EcomProductListItem[]>([]);

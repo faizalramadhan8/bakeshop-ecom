@@ -3,17 +3,22 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, MapPin, Truck, CreditCard, Check, Plus, AlertCircle, Package,
   X, ChevronDown, ChevronRight, Loader2, Wallet,
-  Store,
+  Store, Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  addressApi, checkoutApi, formatRp, formatETD, publicApi,
+  addressApi, checkoutApi, formatRp, formatETD, publicApi, branchApi,
   type Address, type ShippingRate, type ShippingRatesResponse,
-  type EcomProductDetail,
+  type EcomProductDetail, type BranchPublic,
 } from "@/lib/api";
 import { usePublicSettings } from "@/lib/publicSettings";
 import { useCart, refreshCart } from "@/lib/cartStore";
 import { trackEvent } from "@/lib/analytics";
+// Penghitung harga paket yang SAMA dengan halaman produk (dan sejalan dengan
+// computeEcomLinePrice di backend). Beli Sekarang dulu memakai harga x qty,
+// jadi layar checkout menampilkan harga normal sementara yang ditagih harga
+// grosir (ditemukan 2 Des 2026).
+import { hitungHargaPaket } from "@/pages/Produk";
 
 // CheckoutContext (dari sessionStorage) — set oleh Cart page atau PDP "Beli Sekarang".
 type CheckoutContext =
@@ -83,6 +88,11 @@ export function Checkout() {
   // Berisi `location` toko yang sheet-nya sedang dibuka, bukan boolean —
   // ada satu pemilih kurir per toko.
   const [shippingSheetFor, setShippingSheetFor] = useState<string | null>(null);
+  // Ambil di toko (2 Des 2026). `tokoAmbil` = cabang yang menerima pickup,
+  // per lokasi keranjang. `caraTerima` bawaannya kirim: pickup harus dipilih
+  // sadar, karena artinya customer yang datang ke toko.
+  const [tokoAmbil, setTokoAmbil] = useState<Record<string, BranchPublic>>({});
+  const [caraTerima, setCaraTerima] = useState<Record<string, "kirim" | "ambil">>({});
 
   // Buy-now: fetch produk detail supaya bisa tampil nama + harga + subtotal
   // real (bukan placeholder "—"). Cart mode ambil dari useCart, tidak perlu
@@ -105,6 +115,20 @@ export function Checkout() {
   // perilakunya sama seperti sebelumnya (gateway aktif), bukan mendadak
   // manual lalu berkedip.
   const pgEnabled = settings.payment_pg_enabled !== false;
+
+  useEffect(() => {
+    branchApi.listPublic()
+      .then((list) => {
+        const m: Record<string, BranchPublic> = {};
+        list.forEach((b) => {
+          if (b.pickup_enabled && b.location) m[b.location] = b;
+        });
+        setTokoAmbil(m);
+      })
+      // Gagal memuat = pilihan ambil di toko tidak muncul. Checkout tetap
+      // jalan dengan kurir; jangan halangi pembelian karena data cabang.
+      .catch(() => setTokoAmbil({}));
+  }, []);
 
   useEffect(() => {
     if (!isBuyNow) refreshCart();
@@ -147,8 +171,7 @@ export function Checkout() {
       return ctx.buy_now_items.reduce((sum, bn) => {
         const p = buyNowProducts.find((x) => x.id === bn.product_id);
         if (!p) return sum;
-        const price = p.price;
-        return sum + price * bn.quantity;
+        return sum + hitungHargaPaket(p, bn.quantity).lineTotal;
       }, 0);
     }
     if (!cart) return 0;
@@ -166,7 +189,7 @@ export function Checkout() {
   const checkoutGroups = useMemo(() => {
     const m = new Map<string, { location: string; storeName: string; subtotal: number; qty: number; count: number }>();
     const tambah = (loc: string, nama: string, sub: number, qty: number) => {
-      const key = loc || "home";
+      const key = loc || "store";
       const g = m.get(key) || { location: key, storeName: nama || "", subtotal: 0, qty: 0, count: 0 };
       g.subtotal += sub;
       g.qty += qty;
@@ -178,7 +201,7 @@ export function Checkout() {
       ctx.buy_now_items.forEach((bn) => {
         const p = buyNowProducts.find((x) => x.id === bn.product_id);
         if (!p) return;
-        tambah(p.location, p.store_name || "", p.price * bn.quantity, bn.quantity);
+        tambah(p.location, p.store_name || "", hitungHargaPaket(p, bn.quantity).lineTotal, bn.quantity);
       });
     } else if (cart) {
       const set = selectedIds && selectedIds.length > 0 ? new Set(selectedIds) : null;
@@ -268,24 +291,29 @@ export function Checkout() {
 
   const voucherDiscount = checkoutGroups.reduce(
     (sum, g) => sum + (appliedVouchers[g.location]?.discount || 0), 0);
+  const diambil = (loc: string) => caraTerima[loc] === "ambil" && !!tokoAmbil[loc];
+  // Alamat hanya dibutuhkan kalau ada toko yang dikirim.
+  const perluAlamat = checkoutGroups.some((g) => !diambil(g.location));
   const shippingCost = checkoutGroups.reduce(
-    (sum, g) => sum + (selectedRates[g.location]?.cost || 0), 0);
-  // Semua toko WAJIB punya kurir. Checkout dengan satu toko saja yang terpilih
-  // akan ditolak backend — lebih baik tombolnya mati dengan alasan jelas
-  // daripada ditolak setelah ditekan.
+    (sum, g) => sum + (diambil(g.location) ? 0 : selectedRates[g.location]?.cost || 0), 0);
+  // Semua toko WAJIB punya kurir, kecuali yang diambil di toko. Checkout
+  // dengan satu toko saja yang terpilih akan ditolak backend — lebih baik
+  // tombolnya mati dengan alasan jelas daripada ditolak setelah ditekan.
   const semuaKurirDipilih =
-    checkoutGroups.length > 0 && checkoutGroups.every((g) => !!selectedRates[g.location]);
+    checkoutGroups.length > 0 &&
+    checkoutGroups.every((g) => diambil(g.location) || !!selectedRates[g.location]);
+  const alamatSiap = !perluAlamat || !!selectedAddress;
   const total = Math.max(0, localSubtotal - voucherDiscount) + shippingCost;
 
   const placeOrder = async () => {
-    if (!selectedAddress) {
+    if (!alamatSiap) {
       toast.error("Pilih alamat pengiriman");
       return;
     }
     if (!semuaKurirDipilih) {
       // Menyebut toko mana yang belum — di keranjang dua toko, "pilih
       // pengiriman" saja tidak memberi tahu di blok mana yang kurang.
-      const kurang = checkoutGroups.find((g) => !selectedRates[g.location]);
+      const kurang = checkoutGroups.find((g) => !diambil(g.location) && !selectedRates[g.location]);
       toast.error(kurang
         ? `Pilih pengiriman untuk ${kurang.storeName || "toko"}`
         : "Pilih metode pengiriman");
@@ -294,13 +322,26 @@ export function Checkout() {
     setPlacing(true);
     try {
       const resp = await checkoutApi.createOrder({
-        address_id: selectedAddress.id,
+        // Tidak dikirim kalau semuanya diambil di toko.
+        address_id: perluAlamat ? selectedAddress?.id : undefined,
         // Satu entri per toko. Kirim CODE kurir (bukan display name) — BE
         // memakainya untuk memanggil Biteship /v1/orders; display name di
         // *_name untuk render UI.
         groups: checkoutGroups.map((g) => {
+          if (diambil(g.location)) {
+            return {
+              location: g.location as "home" | "store",
+              fulfillment: "pickup" as const,
+              shipping_courier: "",
+              shipping_service: "",
+              shipping_cost: 0,
+              shipping_etd: "",
+              voucher_code: appliedVouchers[g.location]?.code,
+            };
+          }
           const r = selectedRates[g.location]!;
           return {
+            fulfillment: "delivery" as const,
             location: g.location as "home" | "store",
             shipping_courier: r.courier,
             shipping_courier_name: r.courier_name,
@@ -376,7 +417,17 @@ export function Checkout() {
         <h1 className="text-xl font-black text-ink-900">Checkout</h1>
       </div>
 
-      {/* Section 1 — Alamat */}
+      {/* Section 1 — Alamat. Disembunyikan kalau semuanya diambil di toko:
+          meminta alamat yang tidak akan dipakai cuma membuat customer
+          ragu apakah barangnya akan dikirim. */}
+      {!perluAlamat ? (
+        <section className="bg-white border border-cherry-200 rounded-2xl p-4 mb-3 flex items-start gap-2">
+          <Store size={16} className="text-cherry-500 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-ink-700">
+            Semua pesanan diambil di toko, jadi tidak perlu alamat pengiriman.
+          </p>
+        </section>
+      ) : (
       <section className="bg-white border border-cherry-200 rounded-2xl p-4 mb-3">
         <div className="flex items-center gap-2 mb-3">
           <MapPin size={16} className="text-cherry-500" aria-hidden="true" />
@@ -451,6 +502,7 @@ export function Checkout() {
           </Link>
         )}
       </section>
+      )}
 
       {/* Section 2 — Pengiriman, SATU BLOK PER TOKO.
           Tiap toko dikirim dari alamat berbeda, jadi kurir dan ongkirnya
@@ -489,6 +541,34 @@ export function Checkout() {
               </div>
             )}
 
+            {/* Pilihan cara terima — hanya kalau cabang toko ini menerima
+                ambil di toko. Dua tombol yang selalu terlihat, bukan saklar
+                tersembunyi: customer harus sadar bahwa "ambil" berarti dia
+                yang datang. */}
+            {tokoAmbil[g.location] && (
+              <div className="grid grid-cols-2 gap-2 mb-3" role="radiogroup" aria-label="Cara terima pesanan">
+                {([
+                  { v: "kirim" as const, label: "Dikirim kurir", Icon: Truck },
+                  { v: "ambil" as const, label: "Ambil di toko", Icon: Store },
+                ]).map(({ v, label, Icon }) => {
+                  const aktif = (caraTerima[g.location] ?? "kirim") === v;
+                  return (
+                    <button key={v} type="button" role="radio" aria-checked={aktif}
+                      onClick={() => setCaraTerima((prev) => ({ ...prev, [g.location]: v }))}
+                      className={`min-h-[48px] px-2 rounded-xl border-2 text-[13px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${
+                        aktif ? "border-cherry-500 bg-cherry-50 text-cherry-600" : "border-cherry-100 text-ink-700 hover:border-cherry-300"
+                      }`}>
+                      <Icon size={16} aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {diambil(g.location) ? (
+              <InfoAmbil toko={tokoAmbil[g.location]} />
+            ) : (
             <button
               type="button"
               onClick={() => selectedAddress && adaKurir && setShippingSheetFor(g.location)}
@@ -553,6 +633,7 @@ export function Checkout() {
                 )}
               </div>
             </button>
+            )}
 
             {/* Voucher toko ini */}
             <div className="mt-3 pt-3 border-t border-cherry-100">
@@ -652,7 +733,8 @@ export function Checkout() {
           <ul className="mb-3 space-y-2 border-b border-cherry-100 pb-3">
             {ctx.buy_now_items.map((bn) => {
               const p = buyNowProducts.find((x) => x.id === bn.product_id);
-              const price = p ? p.price : 0;
+              const harga = p ? hitungHargaPaket(p, bn.quantity) : null;
+              const price = harga ? harga.unitPrice : 0;
               return (
                 <li key={bn.product_id} className="flex items-start gap-3">
                   <div className="w-12 h-12 rounded-lg bg-cherry-50 border border-cherry-100 shrink-0 overflow-hidden flex items-center justify-center">
@@ -672,7 +754,7 @@ export function Checkout() {
                     </p>
                   </div>
                   <p className="text-sm font-bold text-ink-900 shrink-0">
-                    {p ? formatRp(price * bn.quantity) : "…"}
+                    {harga ? formatRp(harga.lineTotal) : "…"}
                   </p>
                 </li>
               );
@@ -721,7 +803,7 @@ export function Checkout() {
               <div key={g.location} className="flex justify-between">
                 <dt className="text-ink-700">Ongkir {g.storeName || "toko"}</dt>
                 <dd className="font-bold text-ink-900">
-                  {selectedRates[g.location] ? formatRp(selectedRates[g.location]!.cost) : (
+                  {diambil(g.location) ? "Ambil di toko" : selectedRates[g.location] ? formatRp(selectedRates[g.location]!.cost) : (
                     <span className="text-ink-500 font-normal">Pilih kurir dulu</span>
                   )}
                 </dd>
@@ -731,7 +813,7 @@ export function Checkout() {
             <div className="flex justify-between">
               <dt className="text-ink-700">Subtotal Pengiriman</dt>
               <dd className="font-bold text-ink-900">
-                {semuaKurirDipilih ? formatRp(shippingCost) : (
+                {!perluAlamat ? "Ambil di toko" : semuaKurirDipilih ? formatRp(shippingCost) : (
                   <span className="text-ink-500 font-normal">Pilih kurir dulu</span>
                 )}
               </dd>
@@ -774,7 +856,7 @@ export function Checkout() {
                 yang masih kurang, urutannya mengikuti urutan bagian di
                 halaman: alamat, lalu kurir. */}
             <p className="text-base sm:text-lg font-black text-cherry-500 leading-tight truncate">
-              {!selectedAddress ? (
+              {!alamatSiap ? (
                 <span className="text-ink-500 text-sm font-normal">Pilih alamat dulu</span>
               ) : !semuaKurirDipilih ? (
                 <span className="text-ink-500 text-sm font-normal">Pilih kurir dulu</span>
@@ -785,7 +867,7 @@ export function Checkout() {
           </div>
           <button
             onClick={placeOrder}
-            disabled={placing || !selectedAddress || !semuaKurirDipilih}
+            disabled={placing || !alamatSiap || !semuaKurirDipilih}
             className="shrink-0 px-4 sm:px-6 py-3 rounded-xl text-white text-sm font-bold bg-gradient-to-r from-cherry-400 to-cherry-500 disabled:opacity-40 active:scale-[0.98]"
           >
             {placing ? (
@@ -978,3 +1060,29 @@ function ShippingSheet({
   );
 }
 
+
+// ─── InfoAmbil ────────────────────────────────────────────────────────
+// Ditampilkan di blok toko saat customer memilih ambil di toko: ke mana dan
+// kapan dia harus datang. Isian cabang yang kosong tidak ditampilkan.
+function InfoAmbil({ toko }: { toko: BranchPublic }) {
+  return (
+    <div className="rounded-xl bg-cherry-50 border border-cherry-100 p-3 text-sm">
+      <p className="font-black text-ink-900">{toko.name}</p>
+      {toko.address && (
+        <p className="mt-1 flex items-start gap-1.5 text-ink-700">
+          <MapPin size={14} className="text-cherry-500 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{toko.address}</span>
+        </p>
+      )}
+      {toko.opening_hours && (
+        <p className="mt-1 flex items-start gap-1.5 text-ink-700">
+          <Clock size={14} className="text-cherry-500 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{toko.opening_hours}</span>
+        </p>
+      )}
+      <p className="mt-2 text-xs text-ink-500 leading-relaxed">
+        Gratis ongkir. Datang setelah kami kabari pesananmu <b>siap diambil</b>, lalu sebutkan nomor pesanan ke kasir.
+      </p>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Package, ShoppingCart, Users, TrendingUp, Tag, Ticket, MessageSquare, Star, AlertCircle, Settings } from "lucide-react";
 import { decodeToken, adminApi, formatRp, type EcomAdminDashboardStats } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -10,7 +11,7 @@ export function AdminDashboard() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 

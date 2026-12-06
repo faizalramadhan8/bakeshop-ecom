@@ -13,6 +13,7 @@ import { adminApi, decodeToken, type EcomActivityLogRow } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { SkeletonList } from "@/components/Skeleton";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -25,6 +26,7 @@ const ACTION_META: Record<string, { icon: React.ReactNode; label: string; tone: 
   customer_blocked:    { icon: <UserX size={14} />,       label: "Blokir Customer",   tone: "bg-red-50 text-red-700 border-red-200" },
   customer_unblocked:  { icon: <UserCheck size={14} />,   label: "Aktifkan Customer", tone: "bg-green-50 text-green-700 border-green-200" },
   order_status_changed:{ icon: <ShoppingCart size={14} />,label: "Ubah Status Order", tone: "bg-blue-50 text-blue-700 border-blue-200" },
+  order_resi_set:      { icon: <ShoppingCart size={14} />,label: "Input Resi",        tone: "bg-blue-50 text-blue-700 border-blue-200" },
   complaint_replied:   { icon: <MessageSquare size={14} />,label: "Balas Komplain",   tone: "bg-amber-50 text-amber-700 border-amber-200" },
   review_hidden:       { icon: <Star size={14} />,        label: "Sembunyikan Review",tone: "bg-red-50 text-red-700 border-red-200" },
   review_shown:        { icon: <Star size={14} />,        label: "Tampilkan Review",  tone: "bg-green-50 text-green-700 border-green-200" },
@@ -40,6 +42,7 @@ const FILTER_OPTIONS: Array<{ key: string; label: string }> = [
   { key: "all",              label: "Semua" },
   { key: "settings_changed", label: "Pengaturan" },
   { key: "broadcast_sent",   label: "Broadcast" },
+  { key: "order_status_changed", label: "Status Pesanan" },
   { key: "refund_created",   label: "Refund" },
   { key: "customer_blocked", label: "Blokir" },
 ];
@@ -67,7 +70,7 @@ export function AdminActivityLog() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 

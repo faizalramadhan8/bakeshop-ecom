@@ -24,6 +24,7 @@ import { setToken, decodeToken, adminApi, type EcomAdminDashboardStats } from "@
 import { useAdminTheme, clearAdminTheme } from "@/lib/adminTheme";
 import { CommandPalette } from "./CommandPalette";
 import { usePublicSettings } from "@/lib/publicSettings";
+import { urlKasir, urlUtama } from "@/lib/alamat";
 
 type NavItem = {
   to: string;
@@ -107,7 +108,7 @@ export function AdminShell({ title, subtitle, parents = [], headerRight, childre
 
   const handleLogout = () => {
     setToken(null);
-    window.location.href = "/";
+    window.location.href = urlUtama("/");
   };
 
   return (
@@ -329,7 +330,7 @@ function SidebarContent({ badges, isSuperadmin, onLogout, currentPath, theme, on
         </button>
         {isSuperadmin && (
           <button
-            onClick={() => { window.location.href = "/"; }}
+            onClick={() => { window.location.href = urlKasir(); }}
             className="flex items-center gap-3 h-10 px-3 rounded-xl text-sm font-semibold text-ink-700 hover:bg-cherry-50 transition-colors"
           >
             <ArrowLeftRight size={16} className="text-ink-500" />

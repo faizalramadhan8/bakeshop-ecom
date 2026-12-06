@@ -10,6 +10,7 @@ import {
 import { AdminShell } from "@/components/AdminShell";
 import { exportComplaintsXlsx } from "@/lib/export";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -34,7 +35,7 @@ export function AdminKomplain() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 

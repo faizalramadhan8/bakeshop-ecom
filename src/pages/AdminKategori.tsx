@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { adminApi, decodeToken, type EcomCategoryAdmin } from "@/lib/api";
 import { CATEGORY_ICONS, CATEGORY_ICON_NAMES, CategoryIcon } from "@/components/CategoryIcon";
 import { AdminShell } from "@/components/AdminShell";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -25,7 +26,7 @@ export function AdminKategori() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
       return;
     }
     load();

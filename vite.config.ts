@@ -9,6 +9,18 @@ import path from "path";
 export default defineConfig({
   base: "/shop/",
   plugins: [react(), tailwindcss()],
+  // Dua halaman: storefront (index.html, SPA di /shop/*) dan landing page
+  // tbksanti.id (landing.html, 2 Des 2026). Landing dipisah supaya tidak
+  // membawa seluruh storefront: pengunjung halaman depan cuma butuh daftar
+  // cabang. POS nginx menyajikan /shop/landing.html untuk "/" di domain utama.
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        landing: path.resolve(__dirname, "landing.html"),
+      },
+    },
+  },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

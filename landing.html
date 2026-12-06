@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Ukuran dasar 16px, bukan 20px seperti storefront/POS: halaman depan
+     untuk pengunjung umum, dan semua ukuran di Landing.tsx dihitung dari 16px.
+     Atribut style menang atas index.css. Latar putih supaya tarikan di ujung
+     halaman tidak memperlihatkan merah muda storefront. -->
+<html lang="id" style="font-size:16px;background:#fff">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#8A1E24" />
+    <title>Toko Bahan Kue Santi</title>
+    <meta name="description" content="Toko bahan kue di Bekasi. Susu UHT, filling cokelat, ladyfinger, dan ratusan bahan kue lainnya. Datang ke toko atau belanja online." />
+    <link rel="canonical" href="https://tbksanti.id/" />
+    <link rel="icon" href="/shop/landing/logo.svg" type="image/svg+xml" />
+    <!-- Mulish = huruf yang sama dengan POS (pengganti Proxima Nova). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800;900&display=swap" />
+    <link rel="preload" as="image" href="/shop/landing/toko-depan.jpg" fetchpriority="high" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Toko Bahan Kue Santi" />
+    <meta property="og:title" content="Toko Bahan Kue Santi" />
+    <meta property="og:description" content="Bahan kue terlengkap & murah? Di sini aja. Datang ke toko atau belanja online." />
+    <meta property="og:url" content="https://tbksanti.id/" />
+    <meta property="og:image" content="https://tbksanti.id/shop/landing/toko-depan.jpg" />
+    <meta property="og:locale" content="id_ID" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/landing/main.tsx"></script>
+  </body>
+</html>

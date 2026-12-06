@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   Package, MapPin, CreditCard, Truck, Copy, Check,
-  AlertCircle, Loader2, PackageCheck, Ban, Undo, Zap, Info,
+  AlertCircle, Loader2, PackageCheck, Ban, Undo, Zap, Info, Store, Phone, Printer,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi, decodeToken, type CustomerOrderDetail } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -24,7 +25,30 @@ function formatDateFull(iso?: string): string {
 
 // Map status → transitions yang bisa admin lakukan dari status ini.
 // Sinkron dengan isValidTransition di BE — kalau ubah salah satu, ubah dua-duanya.
-function actionsForStatus(status: string): Array<{ next: string; label: string; icon: typeof PackageCheck; kind: "primary" | "secondary" | "danger" }> {
+function actionsForStatus(status: string, ambil = false): Array<{ next: string; label: string; icon: typeof PackageCheck; kind: "primary" | "secondary" | "danger" }> {
+  // Ambil di toko (2 Des 2026): tanpa kurir dan resi. "Siap Diambil" memberi
+  // tahu customer boleh datang; "Sudah Diambil" menutup pesanan. Sinkron
+  // dengan isValidTransition(pickup=true) di BE.
+  if (ambil) {
+    switch (status) {
+      case "paid":
+        return [
+          { next: "processing",   label: "Mulai Siapkan", icon: PackageCheck, kind: "primary" },
+          { next: "ready_pickup", label: "Siap Diambil",  icon: Store,        kind: "secondary" },
+          { next: "cancelled",    label: "Batalkan",      icon: Ban,          kind: "danger" },
+        ];
+      case "processing":
+        return [
+          { next: "ready_pickup", label: "Siap Diambil", icon: Store, kind: "primary" },
+          { next: "cancelled",    label: "Batalkan",     icon: Ban,   kind: "danger" },
+        ];
+      case "ready_pickup":
+        return [
+          { next: "completed", label: "Sudah Diambil", icon: Check, kind: "primary" },
+          { next: "cancelled", label: "Batalkan",      icon: Ban,   kind: "danger" },
+        ];
+    }
+  }
   switch (status) {
     case "paid":
       return [
@@ -80,6 +104,7 @@ function statusColor(s: string): string {
     processing:      "bg-blue-100 text-blue-700",
     shipped:         "bg-purple-100 text-purple-700",
     delivered:       "bg-teal-100 text-teal-700",
+    ready_pickup:    "bg-teal-100 text-teal-700",
     completed:       "bg-emerald-100 text-emerald-700",
     cancelled:       "bg-red-100 text-red-700",
     expired:         "bg-ink-100 text-ink-700",
@@ -94,6 +119,7 @@ function statusLabel(s: string): string {
     processing:      "Sedang Diproses",
     shipped:         "Sudah Dikirim",
     delivered:       "Sampai — Tunggu Konfirmasi Customer",
+    ready_pickup:    "Siap Diambil — Tunggu Customer Datang",
     completed:       "Selesai",
     cancelled:       "Dibatalkan",
     expired:         "Expired",
@@ -119,7 +145,7 @@ export function AdminPesananDetail() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
       return;
     }
     if (!id) return;
@@ -215,6 +241,25 @@ export function AdminPesananDetail() {
     }
   };
 
+  // Label resmi Biteship. Jendela dibuka sebelum await supaya tidak diblokir
+  // pemblokir pop-up; ditutup lagi kalau gagal.
+  const [ambilLabel, setAmbilLabel] = useState(false);
+  const cetakLabelBiteship = async () => {
+    if (!order || ambilLabel) return;
+    const w = window.open("", "_blank");
+    setAmbilLabel(true);
+    try {
+      const { file_url } = await adminApi.biteshipLabel(order.id);
+      if (w) w.location.href = file_url;
+      else window.location.href = file_url;
+    } catch (err) {
+      w?.close();
+      toast.error(err instanceof Error ? err.message : "Gagal mengambil label Biteship", { duration: 6000 });
+    } finally {
+      setAmbilLabel(false);
+    }
+  };
+
   const syncBiteship = async () => {
     if (!order || syncingBiteship) return;
     setSyncingBiteship(true);
@@ -281,8 +326,9 @@ export function AdminPesananDetail() {
     );
   }
 
-  const actions = actionsForStatus(order.ecom_status);
-  const showResiButton = order.ecom_status === "paid" || order.ecom_status === "processing" || order.ecom_status === "shipped";
+  const ambil = order.fulfillment === "pickup";
+  const actions = actionsForStatus(order.ecom_status, ambil);
+  const showResiButton = !ambil && (order.ecom_status === "paid" || order.ecom_status === "processing" || order.ecom_status === "shipped");
 
   return (
     <AdminShell
@@ -318,10 +364,44 @@ export function AdminPesananDetail() {
                 <dd className="text-ink-900">{formatDateFull(order.payment.paid_at)}</dd>
               </div>
             )}
+            {order.payment.paid_at && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-500">Dikonfirmasi</dt>
+                <dd className="text-ink-900 text-right">{order.payment_confirmed_by || "Otomatis (Midtrans)"}</dd>
+              </div>
+            )}
           </dl>
         </div>
 
+        {/* Ambil di toko — menggantikan alamat, kurir, dan resi. */}
+        {ambil && (
+          <div className="bg-white border-2 border-teal-200 rounded-2xl p-5 mb-4">
+            <h2 className="text-xs font-black uppercase tracking-wider text-teal-700 mb-3 flex items-center gap-2">
+              <Store size={14} aria-hidden="true" />
+              Ambil di Toko · {order.pickup?.store_name || "toko"}
+            </h2>
+            <p className="text-sm font-bold text-ink-900">{order.pickup?.customer_name || "—"}</p>
+            {order.pickup?.customer_phone && (
+              <a href={`tel:${order.pickup.customer_phone}`} className="text-sm text-ink-700 inline-flex items-center gap-1.5 mt-0.5">
+                <Phone size={13} aria-hidden="true" /> {order.pickup.customer_phone}
+              </a>
+            )}
+            <p className="text-xs text-ink-500 mt-3 leading-relaxed">
+              Tanpa ongkir dan resi. Tekan <b>Siap Diambil</b> setelah barangnya disiapkan: customer
+              baru diberi tahu boleh datang saat itu. Cocokkan nomor pesanan{" "}
+              <b className="font-mono">{order.id.slice(0, 8)}</b> saat customer datang, lalu tekan{" "}
+              <b>Sudah Diambil</b>.
+            </p>
+            {order.pickup?.ready_at && (
+              <p className="text-xs text-teal-700 font-bold mt-2">
+                Siap diambil sejak {formatDateFull(order.pickup.ready_at)}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Alamat */}
+        {!ambil && (
         <div className="bg-white border border-cherry-200 rounded-2xl p-5 mb-4">
           <h2 className="text-xs font-black uppercase tracking-wider text-ink-500 mb-3 flex items-center gap-2">
             <MapPin size={14} aria-hidden="true" />
@@ -344,6 +424,7 @@ export function AdminPesananDetail() {
             <p className="text-xs text-ink-500 mt-2 italic">Catatan: {order.shipping.address.notes}</p>
           )}
         </div>
+        )}
 
         {/* Items */}
         <div className="bg-white border border-cherry-200 rounded-2xl overflow-hidden mb-4">
@@ -366,7 +447,8 @@ export function AdminPesananDetail() {
           ))}
         </div>
 
-        {/* Pengiriman + Resi */}
+        {/* Pengiriman + Resi — tidak ada untuk ambil di toko. */}
+        {!ambil && (
         <div className="bg-white border border-cherry-200 rounded-2xl p-5 mb-4">
           <h2 className="text-xs font-black uppercase tracking-wider text-ink-500 mb-3 flex items-center gap-2">
             <Truck size={14} aria-hidden="true" />
@@ -469,6 +551,19 @@ export function AdminPesananDetail() {
                     Buka Tracking Biteship
                   </a>
                 )}
+                {order.label_biteship && <button
+                  type="button"
+                  onClick={cetakLabelBiteship}
+                  disabled={ambilLabel}
+                  className="mt-2 mr-4 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
+                >
+                  {ambilLabel ? (
+                    <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Printer size={12} aria-hidden="true" />
+                  )}
+                  Cetak Label Biteship
+                </button>}
                 {/* Sync manual — fallback kalau webhook missed. Aman di-klik
                     berkali-kali; endpoint idempotent. */}
                 <button
@@ -544,6 +639,7 @@ export function AdminPesananDetail() {
             </div>
           )}
         </div>
+        )}
 
         {/* Pembayaran + total */}
         <div className="bg-white border border-cherry-200 rounded-2xl p-5 mb-4">

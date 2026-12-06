@@ -5,16 +5,24 @@
 // Client-side fetch pakai ABSOLUTE root "/api/v1" — dilayani nginx POS
 // yang forward ke backend:7889.
 
+import { bacaBersama, tulisCookie } from "@/lib/alamat";
+
 const API_PREFIX = "/api/v1";
 const TOKEN_KEY = "bakeshop-token";
 
+// Sejak 2 Des 2026 token di cookie bersama `.tbksanti.id` (lihat
+// lib/alamat.ts), supaya satu login berlaku di domain utama dan semua alamat
+// cabang. Nama cookie SAMA dengan POS. Token lama di localStorage dipindah
+// sekali, jadi customer yang sedang login tidak ter-logout oleh perubahan ini.
+const COOKIE_TOKEN = "tbk_token";
+
 export function getToken(): string | null {
-  return typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY);
+  return typeof window === "undefined" ? null : bacaBersama(COOKIE_TOKEN, TOKEN_KEY, true);
 }
 export function setToken(token: string | null) {
   if (typeof window === "undefined") return;
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  tulisCookie(COOKIE_TOKEN, token);
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* abaikan */ }
 }
 
 // Backward-compat aliases — komponen lama masih pakai setAdminToken etc.
@@ -187,6 +195,9 @@ export const adminApi = {
   createBiteshipShipment: (id: string) =>
     request<CustomerOrderDetail>("POST", `/ecom/admin/orders/${id}/biteship-create`, undefined, "admin"),
   // Sync status Biteship manual — fallback kalau webhook missed.
+  /** URL PDF label resmi Biteship (6 Des 2026). 422 = paket Biteship belum mendukung. */
+  biteshipLabel: (id: string) =>
+    request<{ file_url: string }>("GET", `/ecom/admin/orders/${id}/biteship-label`, undefined, "admin"),
   syncBiteshipStatus: (id: string) =>
     request<CustomerOrderDetail>("POST", `/ecom/admin/orders/${id}/biteship-sync`, undefined, "admin"),
   // Balance Biteship — untuk dashboard widget.
@@ -396,6 +407,9 @@ export interface EcomStockMovement {
 
 export interface EcomAdminProduct {
   id: string;
+  /** Produk khusus online (tidak ada di kasir, dikelola penuh di panel).
+   *  false = produk kasir Bekasi: di panel hanya tampilan online-nya. */
+  online_only?: boolean;
   name: string;
   name_id: string;
   sku: string;
@@ -841,11 +855,15 @@ export const checkoutApi = {
       buy_now_items: opts?.buy_now_items,
     }, "customer"),
   createOrder: (data: {
-    address_id: string;
+    /** Wajib kalau ada toko yang dikirim. Kosong kalau semuanya diambil di toko. */
+    address_id?: string;
     /** Satu entri per toko yang ada barangnya di keranjang. */
     groups: {
       location: "home" | "store";
-      // CODE Biteship (mis. "sicepat"/"reg") — dipakai BE untuk Create Order API
+      /** "pickup" = ambil di toko: tanpa kurir, ongkir 0. */
+      fulfillment?: "delivery" | "pickup";
+      // CODE Biteship (mis. "sicepat"/"reg") — dipakai BE untuk Create Order API.
+      // Kosong untuk pickup.
       shipping_courier: string;
       shipping_service: string;
       // Display name (mis. "SiCepat"/"Reguler") — untuk render di UI
@@ -881,7 +899,46 @@ export interface CustomerOrderListItem {
   store_name?: string;
 }
 
+export interface PickupInfo {
+  store_name: string;
+  area?: string;
+  address?: string;
+  phone?: string;
+  opening_hours?: string;
+  latitude?: number;
+  longitude?: number;
+  /** Waktu admin menandai "Siap diambil". */
+  ready_at?: string;
+  /** Pemesan — dicocokkan kasir saat orangnya datang. */
+  customer_name?: string;
+  customer_phone?: string;
+}
+
+/** Cabang publik (GET /branches/public). Dipakai checkout untuk ambil di toko. */
+export interface BranchPublic {
+  id: string;
+  slug: string;
+  name: string;
+  area: string;
+  type: "offline" | "online" | "hybrid";
+  /** `store` / `home` — mencocokkan blok toko di keranjang. */
+  location?: string;
+  address?: string;
+  phone?: string;
+  latitude?: number;
+  longitude?: number;
+  opening_hours?: string;
+  pickup_enabled: boolean;
+  shop_url: string;
+}
+
+export const branchApi = {
+  listPublic: () => request<BranchPublic[]>("GET", "/branches/public", undefined, "public"),
+};
+
 export interface CustomerOrderDetail {
+  /** Toko pesanan: "home" (rumah) atau "store" (Bekasi). */
+  location?: "home" | "store";
   id: string;
   subtotal: number;
   shipping_cost: number;
@@ -893,6 +950,11 @@ export interface CustomerOrderDetail {
   created_at: string;
   /** URL bukti transfer yang sudah di-upload customer. Kosong = belum. */
   payment_proof?: string;
+  /** Nama orang toko yang menandai lunas (admin/kasir). Kosong = otomatis
+   *  dari Midtrans, atau belum lunas. Hanya ada di tampilan admin. */
+  payment_confirmed_by?: string;
+  /** Label resmi Biteship tersedia (admin saja; saklar BITESHIP_LABEL_API). */
+  label_biteship?: boolean;
   /** Satu checkout bisa menghasilkan beberapa pesanan (keranjang dua toko)
    *  yang dibayar SEKALI. Terisi hanya kalau grupnya lebih dari satu. */
   checkout_group_id?: string;
@@ -905,6 +967,13 @@ export interface CustomerOrderDetail {
   }[];
   /** Jumlah yang harus ditransfer — mencakup semua pesanan dalam grup. */
   group_total?: number;
+  /** "delivery" (kurir) atau "pickup" (ambil di toko). */
+  fulfillment?: "delivery" | "pickup";
+  /** Terisi untuk pesanan pickup: toko tempat mengambil. */
+  pickup?: PickupInfo;
+  /** Rekening transfer milik toko pesanan ini (Tahap 3). */
+  rekening_tujuan?: { bank_name: string; account_number: string; account_holder: string }[];
+  kontak_wa?: string;
   items: {
     product_id: string;
     name: string;
@@ -1121,6 +1190,10 @@ export interface EcomAdminAnalytics {
   daily_revenue: AnalyticsDailyBucket[];
   funnel: Record<string, number>;
   payment_channels: AnalyticsChannelSlice[];
+  /** Hanya terisi untuk superadmin (owner). Omzet tanpa ongkir. */
+  harga_jual?: number;
+  modal?: number;
+  gain?: number;
 }
 
 // Sprint 5 Chunk 9 — Activity log types.

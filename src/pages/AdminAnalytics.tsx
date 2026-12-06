@@ -5,13 +5,14 @@
 import { useEffect, useState } from "react";
 import {
   Loader2, TrendingUp, ShoppingCart, DollarSign, Percent,
-  XCircle, CreditCard, Calendar, AlertCircle,
+  XCircle, CreditCard, Calendar, AlertCircle, Lock,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi, decodeToken, formatRp, type EcomAdminAnalytics } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
 import { SkeletonStat } from "@/components/Skeleton";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -21,6 +22,7 @@ const FUNNEL_STEPS: Array<{ key: string; label: string; color: string }> = [
   { key: "paid",            label: "Sudah Bayar",    color: "var(--color-cherry-500)" },
   { key: "processing",      label: "Diproses",       color: "#8B5CF6" },
   { key: "shipped",         label: "Dikirim",        color: "#3B82F6" },
+  { key: "ready_pickup",    label: "Siap Diambil",   color: "#14B8A6" },
   { key: "delivered",       label: "Sampai",         color: "#10B981" },
   { key: "completed",       label: "Selesai",        color: "#059669" },
 ];
@@ -48,7 +50,7 @@ export function AdminAnalytics() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 
@@ -93,7 +95,7 @@ export function AdminAnalytics() {
                 icon={<DollarSign size={16} />}
                 label="Pendapatan (30 hari)"
                 value={formatRp(data.total_revenue)}
-                sub={`${data.completed_count} order selesai`}
+                sub={`${data.completed_count} order selesai · tanpa ongkir`}
                 highlight
               />
               <KPICard
@@ -115,6 +117,32 @@ export function AdminAnalytics() {
                 sub={`Cancel rate ${data.cancel_rate.toFixed(1)}%`}
               />
             </div>
+
+            {/* Laporan keuangan — owner saja (backend hanya mengisinya untuk
+                superadmin). Rumusnya sama dengan kartu Gain di Beranda POS:
+                harga jual dari order selesai tanpa ongkir, modal dari harga
+                modal yang tercatat saat checkout. */}
+            {data.gain !== undefined && (
+              <section className="bg-white border border-cherry-100 rounded-2xl p-5" aria-labelledby="judul-gain">
+                <div className="flex items-start gap-3 pb-3 border-b border-cherry-100 mb-4">
+                  <div className="w-9 h-9 rounded-lg bg-cherry-50 text-cherry-500 flex items-center justify-center shrink-0">
+                    <Lock size={16} />
+                  </div>
+                  <div>
+                    <h2 id="judul-gain" className="text-sm font-black text-ink-900">Laporan Keuangan Online</h2>
+                    <p className="text-xs text-ink-500 mt-0.5">
+                      {fmtShortDate(data.range_from)} — {fmtShortDate(data.range_to)} · order selesai · hanya terlihat oleh owner
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <KPICard icon={<DollarSign size={16} />} label="Harga Jual" value={formatRp(data.harga_jual ?? 0)} sub="tanpa ongkir" />
+                  <KPICard icon={<ShoppingCart size={16} />} label="Modal" value={formatRp(data.modal ?? 0)} sub="harga modal saat terjual" />
+                  <KPICard icon={<TrendingUp size={16} />} label="Gain" value={formatRp(data.gain)} highlight
+                    sub={(data.harga_jual ?? 0) > 0 ? `Margin ${((data.gain / (data.harga_jual ?? 1)) * 100).toFixed(1)}%` : undefined} />
+                </div>
+              </section>
+            )}
 
             {/* Daily revenue chart */}
             <section className="bg-white border border-cherry-100 rounded-2xl p-5">

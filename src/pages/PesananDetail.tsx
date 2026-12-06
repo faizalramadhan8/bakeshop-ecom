@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft, Package, MapPin, Truck, CreditCard, Check, Clock, AlertCircle, Copy,
-  PackageCheck, Star, X, Sparkles, Wallet, Receipt, Upload,
+  PackageCheck, Star, X, Sparkles, Wallet, Receipt, Upload, Store, Navigation, Phone,
   type LucideIcon,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { ordersApi, accountApi, complaintApi, adminApi, formatRp, formatETD, type ComplaintReason, type CustomerOrderDetail, type OrderTrackingEvent } from "@/lib/api";
-import { usePublicSettings } from "@/lib/publicSettings";
 
 // ─── Transfer manual ─────────────────────────────────────────────────────────
 // Bu Santi memakai transfer manual (payment gateway dimatikan di Pengaturan).
@@ -26,7 +25,6 @@ function TransferManual({
   onCancel: () => void;
   cancelling: boolean;
 }) {
-  const settings = usePublicSettings(true); // layar bayar — rekening wajib ada
   const [uploading, setUploading] = useState(false);
   const [tersalin, setTersalin] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,8 +37,12 @@ function TransferManual({
 
   // Lepas object URL supaya memori tidak menumpuk saat ganti foto berkali-kali.
   useEffect(() => () => { if (calon) URL.revokeObjectURL(calon.preview); }, [calon]);
-  const accounts = settings.bank_accounts ?? [];
-  const waNumber = settings.wa_contact_number?.trim();
+  // Rekening + WA milik TOKO pesanan ini, dikirim bersama pesanannya
+  // (Tahap 3). SENGAJA tanpa cadangan ke pengaturan umum: di domain utama
+  // pengaturan itu milik toko rumah, jadi pesanan Bekasi akan menyuruh
+  // transfer ke rekening rumah. Daftar kosong = "hubungi admin".
+  const accounts = order.rekening_tujuan ?? [];
+  const waNumber = (order.kontak_wa ?? "").trim() || undefined;
 
   // Keranjang dua toko = dua pesanan, SATU transfer. Nominal yang harus
   // dikirim adalah jumlah keduanya; menampilkan total satu pesanan saja
@@ -377,12 +379,16 @@ function formatTimeRelative(iso: string): string {
 }
 
 const STATUS_STEPS = ["pending_payment", "paid", "processing", "shipped", "delivered", "completed"];
+// Ambil di toko: tidak ada kurir, jadi "Dikirim" dan "Sampai" diganti satu
+// langkah "Siap diambil".
+const STATUS_STEPS_AMBIL = ["pending_payment", "paid", "processing", "ready_pickup", "completed"];
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Menunggu Pembayaran",
   paid: "Sudah Dibayar",
   processing: "Diproses",
   shipped: "Dikirim",
   delivered: "Sampai",
+  ready_pickup: "Siap Diambil",
   completed: "Selesai",
   cancelled: "Dibatalkan",
   expired: "Kadaluarsa",
@@ -395,6 +401,7 @@ const STATUS_STEP_LABEL: Record<string, string> = {
   processing: "Diproses",
   shipped: "Dikirim",
   delivered: "Sampai",
+  ready_pickup: "Siap",
   completed: "Selesai",
 };
 
@@ -409,6 +416,7 @@ const STATUS_STEP_ICON: Record<string, LucideIcon> = {
   processing: Package,
   shipped: Truck,
   delivered: PackageCheck,
+  ready_pickup: Store,
   completed: Sparkles,
 };
 
@@ -522,8 +530,10 @@ export function PesananDetail() {
   }
 
   const isCancelled = order.ecom_status === "cancelled" || order.ecom_status === "expired";
-  const currentStepIdx = STATUS_STEPS.indexOf(order.ecom_status);
-  const isPaid = ["paid", "processing", "shipped", "delivered", "completed"].includes(order.ecom_status);
+  const ambil = order.fulfillment === "pickup";
+  const langkah = ambil ? STATUS_STEPS_AMBIL : STATUS_STEPS;
+  const currentStepIdx = langkah.indexOf(order.ecom_status);
+  const isPaid = ["paid", "processing", "shipped", "delivered", "ready_pickup", "completed"].includes(order.ecom_status);
   const isPendingPayment = order.ecom_status === "pending_payment";
   // Kurir sudah tandai sampai — customer boleh konfirmasi. Termasuk state
   // `shipped` untuk kasus kurir Bu Santi tanpa Biteship webhook (Bu Santi
@@ -564,7 +574,7 @@ export function PesananDetail() {
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            {STATUS_STEPS.map((s, i) => {
+            {langkah.map((s, i) => {
               const passed = i < currentStepIdx;
               const current = i === currentStepIdx;
               const StepIcon = STATUS_STEP_ICON[s] || Package;
@@ -780,7 +790,11 @@ export function PesananDetail() {
         ))}
       </div>
 
+      {/* Ambil di toko — menggantikan alamat + kurir + resi. */}
+      {ambil && <KartuAmbil order={order} />}
+
       {/* Shipping */}
+      {!ambil && (
       <div className="bg-white border border-cherry-200 rounded-2xl p-4 mb-4">
         <div className="flex items-center gap-2 mb-3">
           <MapPin size={16} className="text-cherry-500" />
@@ -841,6 +855,7 @@ export function PesananDetail() {
           </div>
         )}
       </div>
+      )}
 
       {/* Payment summary */}
       <div className="bg-white border border-cherry-200 rounded-2xl p-4">
@@ -854,7 +869,7 @@ export function PesananDetail() {
           </div>
           <div className="flex justify-between">
             <dt className="text-ink-700">Ongkir</dt>
-            <dd className="text-ink-900">{formatRp(order.shipping_cost)}</dd>
+            <dd className="text-ink-900">{ambil ? "Ambil di toko" : formatRp(order.shipping_cost)}</dd>
           </div>
           <div className="flex justify-between pt-2 border-t border-cherry-100">
             <dt className="text-base font-black text-ink-900">Total</dt>
@@ -1525,4 +1540,91 @@ function ComplaintModal({
       </div>
     </div>
   );
+}
+
+// ─── KartuAmbil ───────────────────────────────────────────────────────
+// Pesanan ambil di toko: ke mana datang, kapan, dan yang terpenting, BOLEH
+// datang sekarang atau belum. Datang sebelum "Siap diambil" berarti customer
+// menunggu di toko sementara barangnya belum disiapkan.
+function KartuAmbil({ order }: { order: CustomerOrderDetail }) {
+  const p = order.pickup;
+  const st = order.ecom_status;
+  const siap = st === "ready_pickup";
+  const selesai = st === "completed";
+  const belumBayar = st === "pending_payment";
+  const batal = st === "cancelled" || st === "expired";
+  return (
+    <div className="bg-white border border-cherry-200 rounded-2xl p-4 mb-4">
+      <div className="flex items-center gap-2 mb-3">
+        <Store size={16} className="text-cherry-500" aria-hidden="true" />
+        <p className="text-sm font-bold text-ink-900">Ambil di Toko</p>
+      </div>
+
+      {!batal && (
+        <div className={`rounded-xl p-3 mb-3 text-sm ${
+          siap ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+          : selesai ? "bg-cherry-50 border border-cherry-100 text-ink-700"
+          : "bg-amber-50 border border-amber-200 text-amber-900"
+        }`} role="status">
+          {siap ? (
+            <>
+              <p className="font-black">Pesananmu siap diambil.</p>
+              <p className="mt-0.5">
+                Sebutkan nomor pesanan <b className="font-mono">{order.id.slice(0, 8)}</b> ke kasir.
+              </p>
+            </>
+          ) : selesai ? (
+            <p className="font-bold">Pesanan sudah diambil. Terima kasih!</p>
+          ) : belumBayar ? (
+            <p>Selesaikan pembayaran dulu. Setelah itu pesanan kami siapkan.</p>
+          ) : (
+            <p>
+              <b>Belum bisa diambil.</b> Pesananmu sedang kami siapkan. Kami kabari lewat email
+              begitu siap, jadi kamu tidak perlu menunggu di toko.
+            </p>
+          )}
+        </div>
+      )}
+
+      {p && (
+        <div className="text-sm">
+          <p className="font-black text-ink-900">{p.store_name}</p>
+          {p.address && (
+            <p className="mt-1 flex items-start gap-1.5 text-ink-700">
+              <MapPin size={14} className="text-cherry-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{p.address}</span>
+            </p>
+          )}
+          {p.opening_hours && (
+            <p className="mt-1 flex items-start gap-1.5 text-ink-700">
+              <Clock size={14} className="text-cherry-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{p.opening_hours}</span>
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {p.latitude != null && p.longitude != null && (
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}
+                target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl text-sm font-bold text-cherry-600 border border-cherry-200">
+                <Navigation size={14} aria-hidden="true" /> Petunjuk arah
+              </a>
+            )}
+            {p.phone && (
+              <a href={`https://wa.me/${nomorWA(p.phone)}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl text-sm font-bold text-cherry-600 border border-cherry-200">
+                <Phone size={14} aria-hidden="true" /> Tanya toko
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function nomorWA(p: string) {
+  const d = p.replace(/\D/g, "");
+  if (d.startsWith("62")) return d;
+  if (d.startsWith("0")) return "62" + d.slice(1);
+  return d;
 }

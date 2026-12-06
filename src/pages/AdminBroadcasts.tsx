@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { SkeletonList } from "@/components/Skeleton";
+import { urlUtama } from "@/lib/alamat";
 
 const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
@@ -57,7 +58,7 @@ export function AdminBroadcasts() {
   useEffect(() => {
     const claims = decodeToken();
     if (!claims || !ECOM_ADMIN_ROLES.includes(claims.role || "")) {
-      window.location.href = "/";
+      window.location.href = urlUtama("/masuk");
     }
   }, []);
 
