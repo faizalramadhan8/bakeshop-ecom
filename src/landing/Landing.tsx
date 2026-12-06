@@ -78,11 +78,12 @@ export function Landing() {
       "@type": "Store",
       name: b.name,
       url: "https://tbksanti.id/",
+      image: "https://tbksanti.id/shop/landing/toko-depan.jpg",
       address: { "@type": "PostalAddress", streetAddress: b.address, addressLocality: b.area, addressCountry: "ID" },
-      ...(b.phone ? { telephone: b.phone } : {}),
+      ...(b.phone ? { telephone: "+" + waNumber(b.phone) } : {}),
       ...(b.latitude != null && b.longitude != null
         ? { geo: { "@type": "GeoCoordinates", latitude: b.latitude, longitude: b.longitude } } : {}),
-      ...(b.opening_hours ? { openingHours: b.opening_hours } : {}),
+      ...(jamBukaSchema(b.opening_hours) ? { openingHours: jamBukaSchema(b.opening_hours) } : {}),
     })));
     document.head.appendChild(el);
     return () => { el.remove(); };
@@ -443,6 +444,21 @@ function KolomFooter({ judul, children }: { judul: string; children: React.React
 }
 
 /** Jarak garis lurus dalam km. Cukup untuk mengurutkan, bukan untuk ongkir. */
+// "Senin-Minggu 07:00-20:00" → "Mo-Su 07:00-20:00" (format Schema.org).
+// Jam buka di data cabang adalah teks bebas; Google mengabaikan nama hari
+// berbahasa Indonesia, jadi yang tidak bisa diterjemahkan dilewati saja
+// daripada mengirim nilai yang dianggap salah.
+const HARI: Record<string, string> = {
+  senin: "Mo", selasa: "Tu", rabu: "We", kamis: "Th", jumat: "Fr", "jum'at": "Fr", sabtu: "Sa", minggu: "Su", ahad: "Su",
+};
+function jamBukaSchema(teks?: string): string | null {
+  const m = (teks ?? "").trim().toLowerCase()
+    .match(/^([a-z']+)\s*(?:-|–|s\/d|sampai)\s*([a-z']+)[,\s]+(\d{1,2})[.:](\d{2})\s*(?:-|–|s\/d|sampai)\s*(\d{1,2})[.:](\d{2})$/);
+  if (!m || !HARI[m[1]] || !HARI[m[2]]) return null;
+  const j = (h: string, mm: string) => h.padStart(2, "0") + ":" + mm;
+  return `${HARI[m[1]]}-${HARI[m[2]]} ${j(m[3], m[4])}-${j(m[5], m[6])}`;
+}
+
 function jarakKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = (d: number) => (d * Math.PI) / 180;
   const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
