@@ -13,6 +13,10 @@
   --color-cherry-700: #9F1239;
   --color-cherry-900: #3A1F2A;
 
+  --color-ink-50:  #FAF6F7;
+  --color-ink-100: #F2EAEC;
+  --color-ink-200: #E4D7DB;
+  --color-ink-300: #CBB8BE;
   --color-ink-500: #8B6A73;
   --color-ink-700: #6E4E57;
   --color-ink-900: #2B1318;
@@ -57,8 +61,12 @@
    variabel CSS, jadi menimpanya di sini mengubah 1.194 pemakaian di 44
    berkas sekaligus, tanpa menyentuh satu komponen pun.
 
-   KALAU MENAMBAH WARNA BARU: definisikan kesembilan nada cherry + tiga nada
-   ink. Melewatkan satu nada membuatnya jatuh ke merah muda dan muncul
+   KALAU MENAMBAH WARNA BARU: definisikan kesembilan nada cherry + TUJUH nada
+   ink (50, 100, 200, 300, 500, 700, 900). Nada terang 50–300 baru
+   ditambahkan 6 Des 2026: sebelumnya tidak ada, jadi bg-ink-100 /
+   border-ink-200 / text-ink-300 di 11 halaman tidak menghasilkan warna apa
+   pun, dan saklar "tayang" di Pengaturan transparan (lingkaran putih di atas
+   latar putih, tidak terlihat). Melewatkan satu nada membuatnya jatuh ke merah muda dan muncul
    sebagai satu elemen nyasar yang sulit dilacak.
 
    `ink-*` ikut diganti karena nada netralnya hangat (kecokelatan) — di
@@ -75,6 +83,10 @@
   --color-cherry-700: #1E40AF;
   --color-cherry-900: #172554;
 
+  --color-ink-50:  #F8FAFC;
+  --color-ink-100: #F1F5F9;
+  --color-ink-200: #E2E8F0;
+  --color-ink-300: #CBD5E1;
   --color-ink-500: #64748B;
   --color-ink-700: #475569;
   --color-ink-900: #0F172A;
@@ -91,6 +103,10 @@
   --color-cherry-700: #166534;
   --color-cherry-900: #052E16;
 
+  --color-ink-50:  #F9FAFB;
+  --color-ink-100: #F3F4F6;
+  --color-ink-200: #E5E7EB;
+  --color-ink-300: #D1D5DB;
   --color-ink-500: #6B7280;
   --color-ink-700: #4B5563;
   --color-ink-900: #111827;
@@ -107,6 +123,10 @@
   --color-cherry-700: #6B21A8;
   --color-cherry-900: #2E1065;
 
+  --color-ink-50:  #F9FAFB;
+  --color-ink-100: #F3F4F6;
+  --color-ink-200: #E5E7EB;
+  --color-ink-300: #D1D5DB;
   --color-ink-500: #6B7280;
   --color-ink-700: #4B5563;
   --color-ink-900: #111827;
@@ -123,6 +143,10 @@
   --color-cherry-700: #9A3412;
   --color-cherry-900: #431407;
 
+  --color-ink-50:  #FAFAF9;
+  --color-ink-100: #F5F5F4;
+  --color-ink-200: #E7E5E4;
+  --color-ink-300: #D6D3D1;
   --color-ink-500: #78716C;
   --color-ink-700: #57534E;
   --color-ink-900: #1C1917;

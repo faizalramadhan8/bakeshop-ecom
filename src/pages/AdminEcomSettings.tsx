@@ -188,9 +188,13 @@ export function AdminEcomSettings() {
                 : "Produk toko ini tidak muncul di storefront sama sekali. Nyalakan setelah alamat jemputnya terisi — ongkir dihitung dari sana."}
             </p>
           </div>
+          <span className={`shrink-0 self-center text-xs font-black ${data.storefront_enabled ? "text-emerald-700" : "text-ink-500"}`} aria-hidden="true">
+            {data.storefront_enabled ? "Tayang" : "Mati"}
+          </span>
           <button
             type="button"
             role="switch"
+            aria-label="Tayangkan toko ini di storefront"
             aria-checked={!!data.storefront_enabled}
             onClick={() => {
               const nyala = !data.storefront_enabled;
@@ -211,7 +215,7 @@ export function AdminEcomSettings() {
               patch("storefront_enabled", nyala);
             }}
             className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${
-              data.storefront_enabled ? "bg-emerald-500" : "bg-ink-200"
+              data.storefront_enabled ? "bg-emerald-500" : "bg-ink-300"
             }`}
           >
             <span
