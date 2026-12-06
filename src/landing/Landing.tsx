@@ -13,7 +13,7 @@ import { urlKasir, urlTokoCabang } from "@/lib/alamat";
  *
  * Yang ditulis di sini hanya yang bisa dibuktikan dari foto Bu Santi sendiri
  * (spanduk "Bahan Kue TERLENGKAP & MURAH? Disini aja..!", rak Goldenfil,
- * susu UHT, ladyfinger) dan dari cara toko online memang bekerja sekarang
+ * produk Bu Santi) dan dari cara toko online memang bekerja sekarang
  * (transfer manual + kirim bukti, ongkir otomatis, harga grosir, lacak
  * paket, ambil di toko per cabang). Kalau Midtrans produksi hidup, ubah
  * langkah 4 dan FAQ pembayaran.
@@ -169,16 +169,18 @@ export function Landing() {
         <section className={`${WADAH} py-16 sm:py-20`}>
           <JudulBagian judul="Dari rak kami"
             sub="Sebagian kecil dari yang ada di toko. Ketersediaan dan harga mengikuti cabang yang kamu pilih." />
-          <ul className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-3">
-            <Rak src={`${IMG}/rak-goldenfil.jpg`} judul="Filling & selai" ket="Goldenfil berbagai rasa"
-              alt="Rak berisi ember filling Goldenfil berbagai rasa" />
-            <Rak src={`${IMG}/susu-uht.jpg`} judul="Susu UHT" ket="Kemasan 1 liter, beberapa merek"
-              alt="Empat kotak susu UHT satu liter dari beberapa merek" />
-            {/* ladyfinger-kemasan.jpg = potongan kemasan dari kolase asli
-                (ladyfinger.jpg). Sisa kolase memuat foto kue yang belum tentu
-                milik toko + tulisan watermark, jadi tidak dipakai. */}
-            <Rak src={`${IMG}/ladyfinger-kemasan.jpg`} judul="Ladyfinger" ket="Vicenzovo 200 g"
-              alt="Dua kemasan ladyfinger Vicenzovo 200 gram" />
+          {/* Foto produk baru Bu Santi (6 Des 2026), menggantikan foto rak lama.
+              Kategorinya mengikuti kalimat Bu Santi di bagian atas. Cokelat DCC
+              belum punya foto; tambahkan tile kelima kalau fotonya ada. */}
+          <ul className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <Rak src={`${IMG}/rak-butter.jpg`} judul="Butter & margarine" ket="Anchor, Orchid, dan lainnya"
+              alt="Kemasan Anchor Unsalted Butter 200 gram" />
+            <Rak src={`${IMG}/rak-susu-kue.jpg`} judul="Susu kue" ket="Susu bubuk untuk roti dan kue"
+              alt="Kemasan Indomilk susu bubuk full cream 250 gram" />
+            <Rak src={`${IMG}/rak-keju.jpg`} judul="Keju" ket="Cream cheese, cheddar, parmesan"
+              alt="Dua bungkus Anchor Processed Cheddar Cheese Slices" />
+            <Rak src={`${IMG}/rak-filling.jpg`} judul="Filling & selai" ket="Goldenfil, Collins, dan lainnya"
+              alt="Ember Goldenfil Chocolate Spread" />
           </ul>
         </section>
 
