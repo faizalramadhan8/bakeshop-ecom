@@ -132,9 +132,11 @@ export function Landing() {
               <h1 className="mt-5 text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-balance">
                 Bahan kue terlengkap &amp; murah? <span className="text-santi-600">Di sini aja.</span>
               </h1>
+              {/* Kalimat dari Bu Santi sendiri (6 Des 2026), menggantikan
+                  "Susu UHT, filling cokelat, ladyfinger…". */}
               <p className="mt-5 text-lg text-arang-700 max-w-lg leading-relaxed">
-                Susu UHT, filling cokelat, ladyfinger, dan ratusan bahan kue lainnya.
-                Datang ke toko, atau belanja online dari cabang terdekat.
+                Tersedia bahan kue seperti butter dan margarine, cokelat DCC dan
+                bubuk, susu UHT dan susu kue, keju, filling dan selai, dan lainnya.
               </p>
               <div className="mt-8 flex flex-col xs:flex-row gap-3">
                 <button onClick={mulaiBelanja}
