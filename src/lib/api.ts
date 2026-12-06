@@ -586,7 +586,10 @@ export interface EcomProductDetail extends EcomProductListItem {
 
 export interface EcomProductListResponse {
   items: EcomProductListItem[];
+  /** Penanda halaman berikutnya (posisi). Kosong = sudah semua. */
   next_cursor: string;
+  /** Jumlah seluruh produk yang cocok, bukan yang sudah dimuat. */
+  total?: number;
 }
 
 export const publicApi = {

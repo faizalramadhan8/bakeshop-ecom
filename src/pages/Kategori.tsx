@@ -1,8 +1,13 @@
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Package, ArrowLeft } from "lucide-react";
 import { publicApi, type EcomCategory, type EcomProductListItem } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
+import { MuatLebihBanyak } from "@/components/MuatLebihBanyak";
+
+// Ukuran satu halaman. Dulu satu kali muat 48 tanpa halaman berikutnya:
+// produk ke-49 dst. diam-diam tidak tampil.
+const PER_HALAMAN = 24;
 import { useSEO } from "@/lib/seo";
 
 type SortKey = "" | "price_asc" | "price_desc" | "name";
@@ -24,6 +29,12 @@ export function Kategori() {
   const [categories, setCategories] = useState<EcomCategory[]>([]);
   const [products, setProducts] = useState<EcomProductListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cursor, setCursor] = useState("");
+  const [total, setTotal] = useState(0);
+  const [memuatLagi, setMemuatLagi] = useState(false);
+  // Nomor permintaan: jawaban "muat lagi" yang datang setelah filter
+  // berganti dibuang, supaya produk kategori lama tidak tercampur.
+  const nomor = useRef(0);
 
   const activeCat = slug ? categories.find((c) => c.id === slug) : null;
   useSEO({
@@ -43,19 +54,28 @@ export function Kategori() {
 
   useEffect(() => {
     let cancelled = false;
+    const ke = ++nomor.current;
     setLoading(true);
+    setCursor("");
     publicApi
       .listProducts({
         category: slug || undefined,
         search: search || undefined,
         sort: sort || undefined,
-        limit: 48,
+        limit: PER_HALAMAN,
       })
       .then((res) => {
-        if (!cancelled) setProducts(res?.items || []);
+        if (cancelled || ke !== nomor.current) return;
+        setProducts(res?.items || []);
+        setCursor(res?.next_cursor || "");
+        setTotal(res?.total ?? res?.items?.length ?? 0);
       })
       .catch(() => {
-        if (!cancelled) setProducts([]);
+        if (!cancelled) {
+          setProducts([]);
+          setCursor("");
+          setTotal(0);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -66,6 +86,29 @@ export function Kategori() {
   }, [slug, search, sort]);
 
   const activeCategory = slug ? categories.find((c) => c.id === slug) : null;
+
+  const muatLagi = () => {
+    if (!cursor || memuatLagi) return;
+    const ke = nomor.current;
+    setMemuatLagi(true);
+    publicApi
+      .listProducts({
+        category: slug || undefined,
+        search: search || undefined,
+        sort: sort || undefined,
+        limit: PER_HALAMAN,
+        cursor,
+      })
+      .then((res) => {
+        if (ke !== nomor.current) return;
+        setProducts((prev) => [...prev, ...(res?.items || [])]);
+        setCursor(res?.next_cursor || "");
+      })
+      .catch(() => {
+        /* tombol tetap ada untuk dicoba lagi */
+      })
+      .finally(() => setMemuatLagi(false));
+  };
 
   const setSort = (s: SortKey) => {
     const next = new URLSearchParams(searchParams);
@@ -122,7 +165,7 @@ export function Kategori() {
       {/* Sort + count */}
       <div className="flex items-center justify-between gap-3 mb-3">
         <p className="text-sm text-ink-700">
-          {loading ? "Memuat…" : `${products.length} produk`}
+          {loading ? "Memuat…" : `${Math.max(total, products.length)} produk`}
           {search && ` untuk "${search}"`}
         </p>
         <div className="flex items-center gap-1.5">
@@ -160,6 +203,9 @@ export function Kategori() {
             <ProductCard key={p.id} p={p} />
           ))}
         </div>
+      )}
+      {!loading && cursor && (
+        <MuatLebihBanyak sisa={total - products.length} memuat={memuatLagi} onClick={muatLagi} />
       )}
     </div>
   );

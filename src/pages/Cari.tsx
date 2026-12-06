@@ -3,6 +3,11 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Search, X, Clock, TrendingUp, Package, SlidersHorizontal, Check } from "lucide-react";
 import { publicApi, type EcomProductListItem, type EcomCategory } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
+import { MuatLebihBanyak } from "@/components/MuatLebihBanyak";
+
+// Ukuran satu halaman hasil. Dulu 30 tanpa halaman berikutnya: hasil ke-31
+// dst. diam-diam tidak tampil.
+const PER_HALAMAN = 24;
 import { useSEO } from "@/lib/seo";
 import { CategoryIcon } from "@/components/CategoryIcon";
 
@@ -42,6 +47,11 @@ export function Cari() {
   const initialQ = searchParams.get("q") || "";
   const [q, setQ] = useState(initialQ);
   const [products, setProducts] = useState<EcomProductListItem[]>([]);
+  const [cursor, setCursor] = useState("");
+  const [total, setTotal] = useState(0);
+  const [memuatLagi, setMemuatLagi] = useState(false);
+  // Jawaban "muat lagi" yang datang setelah kata kunci/filter berganti dibuang.
+  const nomor = useRef(0);
   const [categories, setCategories] = useState<EcomCategory[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(!!initialQ);
@@ -74,6 +84,8 @@ export function Cari() {
   // Debounced search — fire 300ms setelah user berhenti ngetik.
   useEffect(() => {
     const query = q.trim();
+    const ke = ++nomor.current;
+    setCursor("");
     if (!query || query.length < 2) {
       setProducts([]);
       setSearched(false);
@@ -84,16 +96,23 @@ export function Cari() {
       publicApi
         .listProducts({
           search: query,
-          limit: 30,
+          limit: PER_HALAMAN,
           sort: sort || undefined,
           min_price: minPrice ? Number(minPrice) : undefined,
           max_price: maxPrice ? Number(maxPrice) : undefined,
         })
         .then((resp) => {
+          if (ke !== nomor.current) return;
           setProducts(resp?.items || []);
+          setCursor(resp?.next_cursor || "");
+          setTotal(resp?.total ?? resp?.items?.length ?? 0);
           setSearched(true);
         })
-        .catch(() => setProducts([]))
+        .catch(() => {
+          if (ke !== nomor.current) return;
+          setProducts([]);
+          setCursor("");
+        })
         .finally(() => setLoading(false));
     }, 300);
     return () => clearTimeout(t);
@@ -108,6 +127,30 @@ export function Cari() {
       setSearchParams({}, { replace: true });
     }
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const muatLagi = () => {
+    if (!cursor || memuatLagi) return;
+    const ke = nomor.current;
+    setMemuatLagi(true);
+    publicApi
+      .listProducts({
+        search: q.trim(),
+        limit: PER_HALAMAN,
+        sort: sort || undefined,
+        min_price: minPrice ? Number(minPrice) : undefined,
+        max_price: maxPrice ? Number(maxPrice) : undefined,
+        cursor,
+      })
+      .then((resp) => {
+        if (ke !== nomor.current) return;
+        setProducts((prev) => [...prev, ...(resp?.items || [])]);
+        setCursor(resp?.next_cursor || "");
+      })
+      .catch(() => {
+        /* tombol tetap ada untuk dicoba lagi */
+      })
+      .finally(() => setMemuatLagi(false));
+  };
 
   const submit = (query: string) => {
     if (!query.trim()) return;
@@ -314,13 +357,16 @@ export function Cari() {
           ) : (
             <>
               <p className="text-sm text-ink-500 mb-3">
-                Ditemukan <b className="text-ink-900">{products.length}</b> produk untuk "{q}"
+                Ditemukan <b className="text-ink-900">{Math.max(total, products.length)}</b> produk untuk "{q}"
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {products.map((p) => (
                   <ProductCard key={p.id} p={p} />
                 ))}
               </div>
+              {cursor && (
+                <MuatLebihBanyak sisa={total - products.length} memuat={memuatLagi} onClick={muatLagi} />
+              )}
             </>
           )}
         </>
