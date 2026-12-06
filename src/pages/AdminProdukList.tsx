@@ -89,7 +89,7 @@ export function AdminProdukList() {
   return (
     <AdminShell
       title="Produk Toko Online"
-      subtitle="Produk kasir Bekasi: di sini hanya tampilan online-nya. Produk khusus online (tidak dijual di kasir) dikelola penuh di sini."
+      subtitle="Produk toko online. Katalog dan stoknya terpisah dari kasir: yang dijual di kasir tidak tampil di sini, dan sebaliknya."
       headerRight={
         <Link
           to="/admin/produk/baru"

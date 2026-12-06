@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Package, Minus, Plus, ShoppingBag, AlertCircle, Tag, Check, TrendingDown, Bell, BellOff, Store, ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
+import { useBilahBawah } from "@/lib/bilahBawah";
 import { publicApi, formatRp, type EcomProductDetail, type EcomProductListItem } from "@/lib/api";
 import { addToCart } from "@/lib/cartStore";
 import { ProductGallery } from "@/components/ProductGallery";
@@ -18,6 +19,7 @@ function formatWeight(grams?: number): string {
 }
 
 export function Produk() {
+  const bilahBawah = useBilahBawah();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [product, setProduct] = useState<EcomProductDetail | null>(null);
@@ -490,6 +492,7 @@ export function Produk() {
           via bottom-14 (56px) + z-50. Tanpa offset ini, action bar
           ke-obscure oleh BottomNav → user tidak lihat tombol beli. */}
       <div
+        ref={bilahBawah}
         className="sm:hidden fixed left-0 right-0 z-50 bg-white border-t border-cherry-200 px-3 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] [bottom:calc(56px+env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center gap-2">

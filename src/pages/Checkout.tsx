@@ -14,6 +14,7 @@ import {
 import { usePublicSettings } from "@/lib/publicSettings";
 import { useCart, refreshCart } from "@/lib/cartStore";
 import { trackEvent } from "@/lib/analytics";
+import { useBilahBawah } from "@/lib/bilahBawah";
 // Penghitung harga paket yang SAMA dengan halaman produk (dan sejalan dengan
 // computeEcomLinePrice di backend). Beli Sekarang dulu memakai harga x qty,
 // jadi layar checkout menampilkan harga normal sementara yang ditagih harga
@@ -49,6 +50,7 @@ function groupByCarrier(rates: ShippingRate[]): Array<{ carrier: string; options
 }
 
 export function Checkout() {
+  const bilahBawah = useBilahBawah();
   const navigate = useNavigate();
   const { cart } = useCart();
 
@@ -846,6 +848,7 @@ export function Checkout() {
           Mobile: offset di atas BottomNav (56px + safe-area).
           Desktop: flush bottom (BottomNav hidden sm:hidden). */}
       <div
+        ref={bilahBawah}
         className="fixed left-0 right-0 z-50 bg-white border-t border-cherry-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] [bottom:calc(56px+env(safe-area-inset-bottom))] sm:!bottom-0"
       >
         <div className="max-w-3xl mx-auto px-3 sm:px-4 py-3 flex items-center gap-2 sm:gap-3">

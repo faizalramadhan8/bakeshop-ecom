@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { formatRp } from "@/lib/api";
+import { useBilahBawah } from "@/lib/bilahBawah";
 import { useCart, updateCartItem, removeCartItem, refreshCart } from "@/lib/cartStore";
 
 function formatWeight(grams: number): string {
@@ -50,6 +51,7 @@ function CheckBox({
 }
 
 export function Keranjang() {
+  const bilahBawah = useBilahBawah();
   const { cart } = useCart();
   const navigate = useNavigate();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -431,6 +433,7 @@ export function Keranjang() {
           count di button. Cegah cramp/overflow. */}
       {!empty && (
         <div
+          ref={bilahBawah}
           className="md:hidden fixed left-0 right-0 z-50 bg-white border-t border-cherry-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] [bottom:calc(56px+env(safe-area-inset-bottom))]"
         >
           <div className="px-3 py-3 flex items-center gap-2">

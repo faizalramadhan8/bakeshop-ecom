@@ -6,6 +6,10 @@
 
 import { usePublicSettings } from "@/lib/publicSettings";
 
+// Posisi dasar: di atas BottomNav di HP (72px), 24px di desktop. Kalau halaman
+// punya bilah aksi bawah, --bilah-bawah (lib/bilahBawah.ts) mendorongnya naik
+// 12px di atas bilah itu — max() memilih yang lebih tinggi.
+
 export function FloatingWA() {
   const settings = usePublicSettings();
   // Kalau admin sengaja kosongkan nomor WA di settings, hide button.
@@ -19,7 +23,7 @@ export function FloatingWA() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat WhatsApp Toko Bahan Kue Santi"
-      className="fixed z-40 right-4 [bottom:calc(72px+env(safe-area-inset-bottom))] sm:bottom-6 w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+      className="fixed z-40 right-4 [--wa-dasar:calc(72px+env(safe-area-inset-bottom))] sm:[--wa-dasar:24px] [bottom:max(var(--wa-dasar),calc(var(--bilah-bawah,0px)+12px))] w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
     >
       {/* WhatsApp logo — inline SVG supaya no external image */}
       <svg viewBox="0 0 24 24" fill="currentColor" width={28} height={28} aria-hidden="true">

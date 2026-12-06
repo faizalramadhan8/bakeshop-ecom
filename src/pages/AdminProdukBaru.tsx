@@ -157,7 +157,7 @@ export function AdminProdukBaru() {
   return (
     <AdminShell
       title="Tambah Produk Khusus Online"
-      subtitle="Hanya dijual di toko online, tidak muncul di kasir. Produk yang juga dijual di kasir ditambahkan dari kasir (Stok)."
+      subtitle="Hanya dijual di toko online, tidak muncul di kasir. Stoknya terpisah dari stok toko."
       parents={[{ label: "Produk", to: "/admin/produk" }]}
     >
       <div className="max-w-2xl space-y-4">

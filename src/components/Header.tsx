@@ -26,18 +26,21 @@ export function Header() {
             baris tulisan di dalamnya — di 36 px semuanya jadi semburat, dan
             tanpa teks pendamping header tidak punya identitas yang terbaca.
             Disembunyikan di layar sempit supaya kolom pencarian tidak
-            terdesak; di situ logonya sendiri yang jadi penanda. */}
+            terdesak; di situ logonya sendiri yang jadi penanda. Dipotong
+            12 huruf hanya sampai lg; di layar lebar tampil penuh. */}
         <Link to="/" className="shrink-0 flex items-center gap-2">
           <div className="rounded-xl overflow-hidden shrink-0">
             <BakeryLogo size={36} />
           </div>
-          <span className="hidden sm:block text-sm font-black text-ink-900 leading-tight max-w-[12ch] truncate">
+          <span className="hidden sm:block text-sm font-black text-ink-900 leading-tight max-w-[12ch] truncate lg:max-w-none lg:whitespace-nowrap">
             {namaToko}
           </span>
         </Link>
 
         {/* Search */}
-        <form onSubmit={submit} className="flex-1 relative">
+        {/* Dibatasi max-w-2xl + mx-auto (6 Des 2026): tanpa batas, di layar
+            laptop kolomnya >1000 px dan header terasa "tidak responsif". */}
+        <form onSubmit={submit} className="flex-1 relative max-w-2xl mx-auto">
           <Search
             size={16}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none"
