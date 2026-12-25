@@ -156,9 +156,9 @@ export function Landing() {
               )}
             </div>
             <figure className="lg:col-span-6">
-              <img src={`${IMG}/toko-depan.jpg`} alt="Depan Toko Bahan Kue Santi, spanduk merah di atas pintu kaca"
-                width={955} height={1000} fetchPriority="high"
-                className="w-full aspect-[4/3] lg:aspect-[955/1000] object-cover object-[50%_20%] rounded-md bg-ivory-200" />
+              <img src={`${IMG}/toko-depan.jpg`} alt="Depan Toko Bahan Kue Santi di Ruko Puri Gading II, spanduk merah di atas pintu kaca"
+                width={720} height={960} fetchPriority="high"
+                className="w-full aspect-[4/3] lg:aspect-[3/4] object-cover object-[50%_15%] rounded-md bg-ivory-200" />
               <figcaption className="mt-3 text-sm text-arang-700 inline-flex items-center gap-1.5">
                 <Store size={15} className="text-santi-600" aria-hidden /> Toko kami di Bekasi
               </figcaption>

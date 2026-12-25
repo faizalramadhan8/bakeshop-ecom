@@ -6,12 +6,25 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ShoppingBag, CreditCard, Truck, RefreshCw, MessageCircle, Sparkles } from "lucide-react";
 import { useSEO } from "@/lib/seo";
 
+const FOTO = import.meta.env.BASE_URL + "foto/";
+
 // ─── About ────────────────────────────────────────────────────────────
 export function TentangKami() {
   useSEO({ title: "Tentang Kami", description: "Kenalan dengan Toko Bahan Kue Santi — pusat bahan kue kekinian di Bekasi." });
   return (
     <PageShell title="Tentang Kami">
       <div className="max-w-3xl mx-auto">
+        {/* Foto toko dari Bu Santi (7 Des 2026). */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+          <img src={FOTO + "toko-depan.jpg"} alt="Tampak depan Toko Bahan Kue Santi di Ruko Puri Gading"
+            width={618} height={1100} className="col-span-1 row-span-2 w-full h-full object-cover rounded-2xl" />
+          <img src={FOTO + "rak-panjang.jpg"} alt="Rak mentega, susu kental manis, dan tepung"
+            width={1280} height={720} className="col-span-2 w-full aspect-[16/9] object-cover rounded-2xl" />
+          <img src={FOTO + "dalam-toko.jpg"} alt="Bagian dalam toko" loading="lazy"
+            width={618} height={1100} className="w-full aspect-[16/9] object-cover rounded-2xl" />
+          <img src={FOTO + "rak-mentega.jpg"} alt="Rak mentega dan tepung" loading="lazy"
+            width={618} height={1100} className="w-full aspect-[16/9] object-cover rounded-2xl" />
+        </div>
         <div className="bg-gradient-to-br from-cherry-100 to-cherry-50 rounded-3xl p-6 sm:p-8 mb-6">
           <p className="text-xs font-bold uppercase tracking-widest text-cherry-600 mb-1">
             Est. 2020
@@ -29,7 +42,7 @@ export function TentangKami() {
           {[
             { icon: ShoppingBag, title: "Produk terkurasi", desc: "Kami pilih bahan yang benar-benar dipakai baker rumahan sampai pelaku UMKM." },
             { icon: Sparkles,    title: "Selalu fresh",     desc: "Stok cepat rotasi, terutama untuk bahan sensitif seperti keju dan cokelat." },
-            { icon: Truck,       title: "Kirim ke seluruh Indonesia", desc: "Kerjasama dengan JNE, SiCepat, J&T, Anteraja, dan Ninja." },
+            { icon: Truck,       title: "Dikirim atau ambil di toko", desc: "Kurir instan untuk dalam kota, ekspedisi untuk luar kota. Ongkirnya dihitung otomatis saat checkout, atau ambil sendiri di toko." },
             { icon: MessageCircle, title: "Support ramah",   desc: "Bu Santi dan tim siap bantu via WhatsApp kalau kamu bingung pilih bahan." },
           ].map((f) => (
             <li key={f.title} className="flex items-start gap-3">
