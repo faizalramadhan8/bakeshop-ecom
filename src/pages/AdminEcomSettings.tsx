@@ -1,4 +1,4 @@
-import { SATU_TOKO_ONLINE } from "@/components/PilihTempat";
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminEcomSettings — Sprint 4 Chunk 5 (31 Jul 2026).
 // Konfigurasi storefront (min order, WA contact, announcement bar, payment
 // toggles, store info). Singleton row di BE (id='default').
@@ -17,7 +17,6 @@ import { AdminShell } from "@/components/AdminShell";
 import { PALET } from "@/lib/brandTheme";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 export function AdminEcomSettings() {
   useEffect(() => {
@@ -31,35 +30,24 @@ export function AdminEcomSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  // Toko yang sedang diatur. Tiap tempat punya nama, logo, warna, nomor WA,
-  // dan ALAMAT JEMPUT sendiri — satu alamat untuk dua toko berarti ongkir
-  // salah satunya dihitung dari titik yang keliru, diam-diam.
-  const [tempat, setTempat] = useState<"home" | "store">("store");
 
   // Sprint 5 Chunk 7 — lookup untuk Homepage CMS section (pinned products + featured cats).
   const [products, setProducts] = useState<EcomAdminProduct[]>([]);
   const [categories, setCategories] = useState<EcomCategoryAdmin[]>([]);
 
-  // Nomor permintaan terakhir. Pindah tab cepat (Rumah → Bekasi) bisa
-  // membuat jawaban tab lama datang BELAKANGAN dan menimpa form tab baru;
-  // menekan Simpan lalu menulis pengaturan Rumah ke baris Bekasi.
+  // Toko yang diatur = toko online cabang alamat ini (atau cabang akun
+  // admin). Backend yang menentukan (TokoOnlineAktif), jadi tidak ada
+  // pemilih tempat di sini sejak toko online per cabang (26 Des 2026).
   const nomorMuat = useRef(0);
   useEffect(() => {
     const nomor = ++nomorMuat.current;
     setLoading(true);
     setDirty(false);
-    adminApi.getSettings(tempat)
+    adminApi.getSettings()
       .then((s) => { if (nomor === nomorMuat.current) setData(s); })
       .catch((err) => { if (nomor === nomorMuat.current) toast.error(err instanceof Error ? err.message : "Gagal load"); })
       .finally(() => { if (nomor === nomorMuat.current) setLoading(false); });
-  }, [tempat]);
-
-  // Pindah tab membuang isian yang belum disimpan, jadi tanya dulu.
-  const gantiTempat = (t: "home" | "store") => {
-    if (t === tempat) return;
-    if (dirty && !window.confirm("Perubahan di tab ini belum disimpan. Pindah tab dan buang perubahannya?")) return;
-    setTempat(t);
-  };
+  }, []);
 
   useEffect(() => {
     // Lookup untuk Homepage section — tidak bergantung tempat.
@@ -104,7 +92,7 @@ export function AdminEcomSettings() {
     setSaving(true);
     const nomor = nomorMuat.current;
     try {
-      const resp = await adminApi.updateSettings(data, tempat);
+      const resp = await adminApi.updateSettings(data);
       // Tab sudah berganti selagi menyimpan: jangan timpa form tab baru
       // dengan jawaban tab lama (Simpan berikutnya akan menulis baris salah).
       if (nomor !== nomorMuat.current) { toast.success("Pengaturan tersimpan"); return; }
@@ -149,9 +137,9 @@ export function AdminEcomSettings() {
             di layar yang sama terlihat seperti mengubah satu-satunya toko,
             padahal yang berubah cuma salah satu. */}
         <div className="flex flex-wrap items-center gap-2">
-          {!SATU_TOKO_ONLINE && <PilihTempatToko value={tempat} onChange={gantiTempat} />}
           <span className="text-xs text-ink-500">
-            Pengaturan di bawah berlaku untuk toko yang dipilih saja.
+            Pengaturan di bawah berlaku untuk toko online{" "}
+            <b className="text-ink-700">{data.branch_name || data.store_name}</b> saja.
           </span>
         </div>
 
@@ -542,19 +530,29 @@ export function AdminEcomSettings() {
 
         {/* Section: Payment Methods */}
         <Section icon={<CreditCard size={16} />} title="Metode Pembayaran" desc="Toggle channel yang tersedia untuk customer di checkout.">
-          <ToggleRow
-            label="Payment Gateway Midtrans"
-            desc="Customer memilih VA, QRIS, e-wallet, atau kartu di halaman Midtrans."
-            checked={data.payment_pg_enabled}
-            onChange={(v) => patch("payment_pg_enabled", v)}
-          />
+          {/* Midtrans baru untuk cabang pertama. Cabang lain menerima
+              transfer manual; saklar yang tampil tapi tidak berlaku
+              membuat orang mengira customer bisa bayar QRIS. */}
+          {data.pg_tersedia !== false ? (
+            <ToggleRow
+              label="Payment Gateway Midtrans"
+              desc="Customer memilih VA, QRIS, e-wallet, atau kartu di halaman Midtrans."
+              checked={data.payment_pg_enabled}
+              onChange={(v) => patch("payment_pg_enabled", v)}
+            />
+          ) : (
+            <p className="text-xs text-ink-500 bg-cherry-50 border border-cherry-100 rounded-lg p-2.5">
+              Pembayaran otomatis (Midtrans) belum tersedia untuk cabang ini. Customer membayar lewat transfer
+              ke rekening cabang ini, yang diatur superadmin di Pengaturan kasir.
+            </p>
+          )}
           <ToggleRow
             label="Transfer Manual"
             desc="Customer transfer ke rekening + upload bukti."
             checked={data.payment_manual_enabled}
             onChange={(v) => patch("payment_manual_enabled", v)}
           />
-          {!data.payment_pg_enabled && !data.payment_manual_enabled && (
+          {!(data.payment_pg_enabled && data.pg_tersedia !== false) && !data.payment_manual_enabled && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-2.5 text-xs text-red-700 flex items-start gap-2">
               <AlertCircle size={12} className="shrink-0 mt-0.5" aria-hidden="true" />
               Minimal salah satu metode pembayaran harus aktif, kalau tidak customer tidak bisa checkout.
@@ -1020,36 +1018,3 @@ function LogoUploader({
 }
 
 
-/**
- * Pemilih toko di layar Pengaturan.
- *
- * Tidak memakai PilihTempat yang umum: di sini TIDAK ADA pilihan "Gabungan".
- * Pengaturan selalu milik satu toko — nama, logo, warna, alamat jemput tidak
- * punya versi gabungan, dan menawarkannya hanya akan menghasilkan layar yang
- * tidak tahu harus menyimpan ke mana.
- */
-function PilihTempatToko({
-  value, onChange,
-}: { value: "home" | "store"; onChange: (v: "home" | "store") => void }) {
-  const opsi = [
-    { v: "home" as const, label: "Online Rumah" },
-    { v: "store" as const, label: "Online Bekasi" },
-  ];
-  return (
-    <div role="group" aria-label="Pilih toko" className="inline-flex gap-1 p-1 rounded-xl bg-cherry-50 border border-cherry-100">
-      {opsi.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          onClick={() => onChange(o.v)}
-          aria-pressed={value === o.v}
-          className={`px-3 min-h-9 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
-            value === o.v ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-700"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}

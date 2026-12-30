@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminCustomers — Sprint 4 Chunk 1 (30 Jul 2026).
 // List customer registered + drill-down riwayat order + ban/unban.
 // Data source BE: /ecom/admin/customers (LEFT JOIN aggregate order stats).
@@ -21,7 +22,6 @@ import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";

@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { formatRp } from "@/lib/api";
 import { useBilahBawah } from "@/lib/bilahBawah";
 import { useCart, updateCartItem, removeCartItem, refreshCart } from "@/lib/cartStore";
+import { kunciToko } from "@/lib/toko";
 
 function formatWeight(grams: number): string {
   if (grams >= 1000) return `${(grams / 1000).toFixed(grams % 1000 === 0 ? 0 : 1)} kg`;
@@ -102,13 +103,17 @@ export function Keranjang() {
   // dengan dua ongkir — dan itu baru ketahuan di halaman checkout.
   const itemsOrdered = useMemo(() => {
     if (!cart) return [];
-    const urut = ["home", "store"];
-    return [...cart.items].sort(
-      (a, b) => urut.indexOf(a.location || "store") - urut.indexOf(b.location || "store"));
+    // Urutan toko mengikuti kelompok dari backend (urut nama toko).
+    const urut = (cart.groups ?? []).map((g) => kunciToko(g));
+    const posisi = (k: string) => {
+      const i = urut.indexOf(k);
+      return i < 0 ? urut.length : i;
+    };
+    return [...cart.items].sort((a, b) => posisi(kunciToko(a)) - posisi(kunciToko(b)));
   }, [cart]);
 
   const multiToko = useMemo(() => {
-    const set = new Set((cart?.items ?? []).map((i) => i.location || "store"));
+    const set = new Set((cart?.items ?? []).map((i) => kunciToko(i)));
     return set.size > 1;
   }, [cart]);
 
@@ -252,8 +257,8 @@ export function Keranjang() {
               const isSelected = selectedIds.has(it.id);
               const prev = itemsOrdered[idx - 1];
               const kepalaToko =
-                multiToko && (!prev || (prev.location || "store") !== (it.location || "store"));
-              const grup = cart.groups?.find((g) => g.location === it.location);
+                multiToko && (!prev || kunciToko(prev) !== kunciToko(it));
+              const grup = cart.groups?.find((g) => kunciToko(g) === kunciToko(it));
               const kurangMin =
                 grup && grup.min_order_amount > 0 && grup.subtotal < grup.min_order_amount
                   ? grup.min_order_amount - grup.subtotal

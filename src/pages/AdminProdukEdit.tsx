@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Save, AlertCircle, Info, Upload, Camera, Image as ImageIcon, X, Loader2, Bell } from "lucide-react";
@@ -6,7 +7,6 @@ import { adminApi, decodeToken, type EcomAdminProduct, type EcomCategoryAdmin, t
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function formatRp(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";

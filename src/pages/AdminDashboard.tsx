@@ -1,11 +1,12 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Package, ShoppingCart, Users, TrendingUp, Tag, Ticket, MessageSquare, Star, AlertCircle, Settings } from "lucide-react";
 import { decodeToken, adminApi, formatRp, type EcomAdminDashboardStats } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
+import { usePublicSettings } from "@/lib/publicSettings";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 export function AdminDashboard() {
   useEffect(() => {
@@ -17,6 +18,8 @@ export function AdminDashboard() {
 
   // Sprint 3 #13 — Dashboard stats widget
   const [stats, setStats] = useState<EcomAdminDashboardStats | null>(null);
+  // Nama toko online cabang yang sedang dikelola (alamat ini).
+  const namaToko = usePublicSettings().store_name?.trim() || "toko online";
   useEffect(() => {
     adminApi.getDashboardStats()
       .then(setStats)
@@ -75,7 +78,7 @@ export function AdminDashboard() {
   ];
 
   return (
-    <AdminShell title="Dashboard" subtitle="Ringkasan operasional storefront Toko Bahan Kue Santi">
+    <AdminShell title="Dashboard" subtitle={`Ringkasan operasional ${namaToko}`}>
       <div>
         {/* Sprint 3 #13 — Widgets. status_counts + top_products defensively
             guarded — kalau BE belum deploy endpoint baru atau shape mismatch,

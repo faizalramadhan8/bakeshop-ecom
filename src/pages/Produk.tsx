@@ -224,7 +224,7 @@ export function Produk() {
               sini daripada jadi kejutan di halaman checkout. */}
           {product.store_name && (
             <Link
-              to={`/toko/${product.location}`}
+              to={`/toko/${product.branch_slug || product.location}`}
               className="inline-flex items-center gap-1.5 text-xs text-ink-700 bg-cherry-50 border border-cherry-100 rounded-lg px-2.5 py-1.5 self-start hover:border-cherry-300"
             >
               <Store size={13} className="text-cherry-500 shrink-0" aria-hidden="true" />

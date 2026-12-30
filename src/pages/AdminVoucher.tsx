@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { SATU_TOKO_ONLINE } from "@/components/PilihTempat";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Edit3, X, Save, Loader2, Ticket } from "lucide-react";
@@ -6,7 +7,6 @@ import { adminApi, decodeToken, type VoucherAdmin } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function formatRp(n: number): string {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -381,12 +381,8 @@ export function AdminVoucher() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-sm font-black text-ink-900">{v.code}</span>
-                      {/* Toko pemiliknya — tanpa ini dua voucher dengan
-                          angka yang sama terlihat identik, padahal yang satu
-                          tidak pernah berlaku di toko satunya. */}
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-ink-100 text-ink-700">
-                        {v.location === "store" ? "Online Bekasi" : "Online Rumah"}
-                      </span>
+                      {/* Tanpa label toko: panel hanya menampilkan voucher toko
+                          cabang panel ini (toko online per cabang). */}
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-cherry-100 text-cherry-600">
                         {v.type === "percent"
                           ? `${v.value}%${v.max_discount ? ` (max ${formatRp(v.max_discount)})` : ""}`

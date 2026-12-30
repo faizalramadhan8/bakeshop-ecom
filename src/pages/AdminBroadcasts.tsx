@@ -1,3 +1,5 @@
+import { pengelolaSemuaToko } from "@/lib/peran";
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminBroadcasts — Sprint 5 Chunk 6 (2 Aug 2026).
 // Kompose + kirim push notif ke SEMUA customer ecom subscriber + history.
 // Aksi destructive (broadcast tidak bisa undo), pakai inline confirm banner.
@@ -16,7 +18,6 @@ import { AdminShell } from "@/components/AdminShell";
 import { SkeletonList } from "@/components/Skeleton";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 // Template preset — kasih kickstart Bu Santi kalau bingung mulai dari mana.
 // Semua text bisa di-edit setelah dipilih.
@@ -67,6 +68,14 @@ export function AdminBroadcasts() {
   const [url, setUrl] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
+  // Sasaran: customer toko cabang ini (bawaan), atau semua customer toko
+  // online (pemilik saja). Akun customer satu untuk semua cabang, jadi
+  // promo cabang tidak boleh sampai ke customer cabang lain tanpa sengaja.
+  const bolehSemua = pengelolaSemuaToko(decodeToken()?.role);
+  const [semuaCabang, setSemuaCabang] = useState(false);
+  const sasaran = semuaCabang && bolehSemua
+    ? "semua customer toko online (semua cabang)"
+    : "customer yang pernah belanja di toko cabang ini";
 
   const [history, setHistory] = useState<EcomBroadcastResponse[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -102,6 +111,7 @@ export function AdminBroadcasts() {
         title: title.trim(),
         body: body.trim(),
         url: url.trim() || undefined,
+        semua_cabang: bolehSemua && semuaCabang,
       });
       toast.success(
         `Terkirim ke ${res.delivered_count} dari ${res.total_subscribers} subscriber`
@@ -123,7 +133,7 @@ export function AdminBroadcasts() {
   return (
     <AdminShell
       title="Broadcast Push"
-      subtitle="Kirim notifikasi ke SEMUA customer yang aktifkan push notif di aplikasi."
+      subtitle="Kirim notifikasi ke customer toko cabang ini yang mengaktifkan notifikasi."
     >
       <div className="max-w-3xl flex flex-col gap-4">
 
@@ -131,8 +141,8 @@ export function AdminBroadcasts() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2 text-xs text-amber-800">
           <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <b>Broadcast tidak bisa dibatalkan.</b> Notif langsung sampai ke semua device
-            customer subscriber. Pastikan pesan sudah benar sebelum kirim.
+            <b>Broadcast tidak bisa dibatalkan.</b> Notif langsung sampai ke {sasaran} yang
+            mengaktifkan notifikasi. Pastikan pesan sudah benar sebelum kirim.
           </div>
         </div>
 
@@ -245,14 +255,31 @@ export function AdminBroadcasts() {
             </div>
           )}
 
+          {bolehSemua && (
+            <label className="flex items-start gap-2 text-sm text-ink-700 cursor-pointer min-h-[44px]">
+              <input
+                type="checkbox"
+                className="mt-1 w-4 h-4 accent-cherry-500"
+                checked={semuaCabang}
+                onChange={(e) => setSemuaCabang(e.target.checked)}
+              />
+              <span>
+                <b>Kirim ke semua customer toko online</b>
+                <span className="block text-xs text-ink-500">
+                  Bawaannya hanya customer yang pernah belanja di toko cabang ini.
+                </span>
+              </span>
+            </label>
+          )}
+
           {/* Send button + inline confirm */}
           {confirming ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3">
               <p className="text-sm font-black text-ink-900 mb-1">
-                Kirim broadcast ke semua subscriber?
+                Kirim broadcast ke {sasaran}?
               </p>
               <p className="text-xs text-ink-700 mb-3">
-                Notif akan sampai ke semua device customer yang aktifkan push notif.
+                Notif akan sampai ke semua perangkat mereka yang mengaktifkan notifikasi.
                 Tidak bisa dibatalkan setelah kirim.
               </p>
               <div className="flex gap-2">

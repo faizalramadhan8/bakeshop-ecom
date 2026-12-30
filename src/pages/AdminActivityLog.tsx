@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminActivityLog — Sprint 5 Chunk 9 (2 Aug 2026).
 // Audit trail admin ecom — mirror pola POS `useAuditStore.log()`. Filter per
 // aksi + search + drill meta JSON kalau ada.
@@ -15,7 +16,6 @@ import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { SkeletonList } from "@/components/Skeleton";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 // Action metadata — icon + tone per action slug. Fallback ke default kalau
 // action baru belum di-map (biar tetap render, tidak crash).

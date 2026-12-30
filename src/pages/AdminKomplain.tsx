@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState } from "react";
 import {
   AlertCircle, MessageSquare, Check, X, Loader2, Clock, Wallet, FileSpreadsheet,
@@ -12,7 +13,6 @@ import { exportComplaintsXlsx } from "@/lib/export";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 type StatusFilter = "all" | "open" | "in_review" | "resolved" | "rejected";
 

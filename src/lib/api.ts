@@ -272,7 +272,7 @@ export const adminApi = {
   /** `location` kosong = baris toko rumah (perilaku sebelum pengaturan
    *  dipecah per tempat). Tiap toko punya nama, logo, warna, nomor WA, dan
    *  ALAMAT JEMPUT sendiri. */
-  getSettings: (location?: string) =>
+  getSettings: (location?: string) => // `location` diabaikan backend: toko ditentukan alamat/akun
     request<EcomSettings>("GET",
       `/ecom/admin/settings${location ? `?location=${location}` : ""}`, undefined, "admin"),
   updateSettings: (patch: Partial<EcomSettings>, location?: string) =>
@@ -280,7 +280,9 @@ export const adminApi = {
       `/ecom/admin/settings${location ? `?location=${location}` : ""}`, patch, "admin"),
 
   // Sprint 5 Chunk 6 (2 Aug 2026) — Broadcast push.
-  sendBroadcast: (data: { title: string; body: string; url?: string }) =>
+  /** `semua_cabang` (superadmin saja) = semua customer toko online. Tanpa
+   *  itu hanya customer yang pernah memesan di toko cabang panel ini. */
+  sendBroadcast: (data: { title: string; body: string; url?: string; semua_cabang?: boolean }) =>
     request<EcomBroadcastResponse>("POST", "/ecom/admin/broadcasts", data, "admin"),
   listBroadcasts: () =>
     request<EcomBroadcastResponse[]>("GET", "/ecom/admin/broadcasts", undefined, "admin"),
@@ -473,6 +475,9 @@ export interface EcomAdminOrderListItem {
   payment_method?: string;
   /** Toko asal pesanan — menentukan paketnya dijemput di mana. */
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name?: string;
   /** Terisi kalau pesanan ini satu pembayaran dengan pesanan lain. */
   checkout_group_id?: string;
@@ -575,6 +580,9 @@ export interface EcomProductListItem {
   /** Toko yang menjual barang ini. Storefront melayani dua toko sejak
    *  30 Okt 2026, dan jarak kirimnya menentukan ongkir. */
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name?: string;
 }
 
@@ -594,8 +602,8 @@ export interface EcomProductListResponse {
 
 export const publicApi = {
   /** `location` kosong = hitung lintas toko (beranda); diisi = satu toko. */
-  listCategories: (location?: string) =>
-    request<EcomCategory[]>("GET", `/ecom/categories${location ? `?location=${location}` : ""}`),
+  listCategories: (cabang?: string) =>
+    request<EcomCategory[]>("GET", `/ecom/categories${cabang ? `?cabang=${encodeURIComponent(cabang)}` : ""}`),
   listProducts: (params?: {
     category?: string;
     search?: string;
@@ -605,8 +613,9 @@ export const publicApi = {
     // Sprint 2 #7 — filter harga
     min_price?: number;
     max_price?: number;
-    /** Kosong = semua toko. Diisi = halaman toko. */
-    location?: string;
+    /** Kosong = semua toko. Diisi (slug/id cabang) = halaman toko. Di
+     *  alamat cabang backend memaksa toko alamat itu. */
+    cabang?: string;
   }) => {
     const q = new URLSearchParams();
     if (params?.category) q.set("category", params.category);
@@ -616,7 +625,7 @@ export const publicApi = {
     if (params?.limit) q.set("limit", String(params.limit));
     if (params?.min_price && params.min_price > 0) q.set("min_price", String(params.min_price));
     if (params?.max_price && params.max_price > 0) q.set("max_price", String(params.max_price));
-    if (params?.location) q.set("location", params.location);
+    if (params?.cabang) q.set("cabang", params.cabang);
     const qs = q.toString();
     return request<EcomProductListResponse>("GET", `/ecom/products${qs ? "?" + qs : ""}`);
   },
@@ -681,6 +690,9 @@ export interface CartItem {
   subtotal: number;
   /** Toko asal barang — menentukan paket mana dia ikut dan ongkirnya. */
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name: string;
   unavailable?: boolean;
   unavailable_reason?: string;
@@ -690,6 +702,9 @@ export interface CartItem {
  *  sendiri, jadi checkout menghasilkan satu pesanan per kelompok. */
 export interface CartGroup {
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name: string;
   items: CartItem[];
   subtotal: number;
@@ -801,6 +816,9 @@ export interface ShippingRate {
  *  tarifnya dihitung sendiri dan customer memilih kurir per toko. */
 export interface ShippingRateGroup {
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name: string;
   total_weight_grams: number;
   subtotal: number;
@@ -823,6 +841,9 @@ export interface ShippingRatesResponse {
 export interface CheckoutOrderSummary {
   order_id: string;
   location: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   store_name: string;
   subtotal: number;
   shipping_cost: number;
@@ -863,6 +884,9 @@ export const checkoutApi = {
     /** Satu entri per toko yang ada barangnya di keranjang. */
     groups: {
       location: "home" | "store";
+      /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+      branch_id?: string;
+      branch_slug?: string;
       /** "pickup" = ambil di toko: tanpa kurir, ongkir 0. */
       fulfillment?: "delivery" | "pickup";
       // CODE Biteship (mis. "sicepat"/"reg") — dipakai BE untuk Create Order API.
@@ -883,9 +907,9 @@ export const checkoutApi = {
   }) => request<CheckoutResponse>("POST", "/ecom/checkout/create-order", data, "customer"),
   /** `location` menentukan toko mana yang diperiksa: minimum belanjanya
    *  dihitung dari subtotal toko itu saja. */
-  validateVoucher: (code: string, location: string, selectedItemIds?: string[]) =>
+  validateVoucher: (code: string, branchId: string, selectedItemIds?: string[]) =>
     request<VoucherValidateResponse>("POST", "/ecom/checkout/validate-voucher",
-      { code, location, selected_item_ids: selectedItemIds }, "customer"),
+      { code, branch_id: branchId, selected_item_ids: selectedItemIds }, "customer"),
 };
 
 // ─── Customer Orders API (Fase 3e) ──────────────────────────────────
@@ -942,6 +966,9 @@ export const branchApi = {
 export interface CustomerOrderDetail {
   /** Toko pesanan: "home" (rumah) atau "store" (Bekasi). */
   location?: "home" | "store";
+  /** Cabang pemilik toko (26 Des 2026: toko online per cabang). Kunci toko yang sebenarnya; `location` sisa lama. */
+  branch_id?: string;
+  branch_slug?: string;
   id: string;
   subtotal: number;
   shipping_cost: number;
@@ -1118,6 +1145,13 @@ export interface EcomRefundResponse {
 export interface EcomSettings {
   /** Tempat yang pengaturannya ini: "home" | "store". */
   location?: string;
+  /** Cabang pemilik toko online ini (26 Des 2026: toko online per cabang). */
+  branch_id?: string;
+  branch_slug?: string;
+  branch_name?: string;
+  /** Midtrans tersedia untuk cabang ini. Sementara hanya cabang pertama;
+   *  cabang lain menerima transfer manual. */
+  pg_tersedia?: boolean;
   /** Toko ini tayang di storefront publik atau belum. Jangan dinyalakan
    *  sebelum alamat jemputnya terisi — ongkir dihitung dari titik asal, dan
    *  kalau kosong titik itu jatuh ke alamat toko satunya. */

@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminAnalytics — Sprint 5 Chunk 8 (2 Aug 2026).
 // Analytics deep untuk owner: daily revenue trend 30d + funnel + payment split + KPI.
 // SVG-based charts (no chart library dependency).
@@ -14,7 +15,6 @@ import { PilihTempat, type Tempat } from "@/components/PilihTempat";
 import { SkeletonStat } from "@/components/Skeleton";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 // Funnel steps sesuai lifecycle order (drop-off visible urutan ini).
 const FUNNEL_STEPS: Array<{ key: string; label: string; color: string }> = [

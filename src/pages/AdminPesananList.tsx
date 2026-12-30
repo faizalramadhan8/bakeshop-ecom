@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, Package, RefreshCw, ChevronRight, Printer, X, FileSpreadsheet } from "lucide-react";
@@ -9,7 +10,6 @@ import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { PilihTempat, type Tempat } from "@/components/PilihTempat";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 // Filter tabs — urutan mirroring fulfillment funnel (yang butuh action dulu).
 const STATUS_TABS: Array<{ key: string; label: string; hint: string }> = [

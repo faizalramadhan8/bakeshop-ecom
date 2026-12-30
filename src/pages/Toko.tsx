@@ -19,8 +19,11 @@ import { useSEO } from "@/lib/seo";
  * satunya terhadap yang lain tidak berarti apa-apa.
  */
 export function Toko() {
-  const { location: rawLoc } = useParams<{ location: string }>();
-  const location = rawLoc === "home" ? "home" : "store";
+  // `:toko` = slug cabang (sejak toko online per cabang, 26 Des 2026).
+  // Tautan lama `/toko/store` tetap jalan: backend membaca "store" sebagai
+  // cabang pertama. Di alamat cabang backend memaksa toko alamat itu.
+  const { toko: rawToko } = useParams<{ toko: string }>();
+  const location = (rawToko || "").trim().toLowerCase();
   const toko = useStoreSettings(location);
 
   const [items, setItems] = useState<EcomProductListItem[]>([]);
@@ -28,7 +31,7 @@ export function Toko() {
   const [cursor, setCursor] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const namaToko = toko?.store_name || (location === "store" ? "Toko Bekasi" : "Toko Rumah");
+  const namaToko = toko?.store_name || "Toko";
 
   useSEO({
     title: `${namaToko} — semua produk`,
@@ -41,7 +44,7 @@ export function Toko() {
     setItems([]);
     setCursor("");
     publicApi
-      .listProducts({ location, limit: 24 })
+      .listProducts({ cabang: location, limit: 24 })
       .then((r) => {
         if (cancelled) return;
         setItems(r.items ?? []);
@@ -62,7 +65,7 @@ export function Toko() {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     publicApi
-      .listProducts({ location, limit: 24, cursor })
+      .listProducts({ cabang: location, limit: 24, cursor })
       .then((r) => {
         setItems((prev) => [...prev, ...(r.items ?? [])]);
         setCursor(r.next_cursor || "");
@@ -127,7 +130,7 @@ export function Toko() {
         <div className="text-center py-16">
           <Package size={32} className="mx-auto text-ink-300 mb-3" strokeWidth={1.5} aria-hidden="true" />
           <p className="text-sm font-bold text-ink-700">Belum ada produk di toko ini</p>
-          <p className="text-sm text-ink-500 mt-1">Coba lihat toko satunya di beranda.</p>
+          <p className="text-sm text-ink-500 mt-1">Coba cari produk lain di beranda.</p>
           <Link
             to="/"
             className="inline-block mt-4 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cherry-400 to-cherry-500"

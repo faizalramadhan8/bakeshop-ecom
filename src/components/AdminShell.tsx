@@ -23,6 +23,7 @@ import {
 import { setToken, decodeToken, adminApi, type EcomAdminDashboardStats } from "@/lib/api";
 import { useAdminTheme, clearAdminTheme } from "@/lib/adminTheme";
 import { CommandPalette } from "./CommandPalette";
+import { TokoPanel } from "./TokoPanel";
 import { usePublicSettings } from "@/lib/publicSettings";
 import { urlKasir, urlUtama } from "@/lib/alamat";
 
@@ -283,6 +284,8 @@ function SidebarContent({ badges, isSuperadmin, onLogout, currentPath, theme, on
           </div>
         </div>
       </div>
+
+      <TokoPanel />
 
       {/* Nav list */}
       <nav className="flex-1 overflow-y-auto p-3 flex flex-col gap-0.5">

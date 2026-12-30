@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState } from "react";
 import {
   Star, Eye, EyeOff, Loader2, MessageSquare, Search,
@@ -7,7 +8,6 @@ import { adminApi, decodeToken, type ReviewAdmin } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function formatDate(iso: string): string {
   if (!iso) return "—";

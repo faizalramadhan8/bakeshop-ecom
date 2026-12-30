@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -10,7 +11,6 @@ import { AdminShell } from "@/components/AdminShell";
 import { useUrlQueryState } from "@/lib/useUrlQueryState";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function formatRp(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";

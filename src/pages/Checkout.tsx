@@ -1,3 +1,4 @@
+import { kunciToko } from "@/lib/toko";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -123,7 +124,8 @@ export function Checkout() {
       .then((list) => {
         const m: Record<string, BranchPublic> = {};
         list.forEach((b) => {
-          if (b.pickup_enabled && b.location) m[b.location] = b;
+          // Dikunci id cabang, sama dengan kunci blok toko di checkout.
+          if (b.pickup_enabled) m[b.id] = b;
         });
         setTokoAmbil(m);
       })
@@ -189,10 +191,11 @@ export function Checkout() {
   // sebelum alamat dipilih, jadi customer langsung paham pesanannya akan
   // dikirim dalam dua paket.
   const checkoutGroups = useMemo(() => {
-    const m = new Map<string, { location: string; storeName: string; subtotal: number; qty: number; count: number }>();
-    const tambah = (loc: string, nama: string, sub: number, qty: number) => {
-      const key = loc || "store";
-      const g = m.get(key) || { location: key, storeName: nama || "", subtotal: 0, qty: 0, count: 0 };
+    // `location` di sini = KUNCI TOKO (id cabang, lihat kunciToko), bukan
+    // "store"/"home" lama. `tempat` menyimpan nilai lama untuk payload.
+    const m = new Map<string, { location: string; tempat: string; storeName: string; subtotal: number; qty: number; count: number }>();
+    const tambah = (key: string, tempat: string | undefined, nama: string, sub: number, qty: number) => {
+      const g = m.get(key) || { location: key, tempat: tempat || "store", storeName: nama || "", subtotal: 0, qty: 0, count: 0 };
       g.subtotal += sub;
       g.qty += qty;
       g.count += 1;
@@ -203,19 +206,20 @@ export function Checkout() {
       ctx.buy_now_items.forEach((bn) => {
         const p = buyNowProducts.find((x) => x.id === bn.product_id);
         if (!p) return;
-        tambah(p.location, p.store_name || "", hitungHargaPaket(p, bn.quantity).lineTotal, bn.quantity);
+        tambah(kunciToko(p), p.location, p.store_name || "", hitungHargaPaket(p, bn.quantity).lineTotal, bn.quantity);
       });
     } else if (cart) {
       const set = selectedIds && selectedIds.length > 0 ? new Set(selectedIds) : null;
       cart.items.forEach((it) => {
         if (it.unavailable) return;
         if (set && !set.has(it.id)) return;
-        tambah(it.location, it.store_name, it.subtotal, it.quantity);
+        tambah(kunciToko(it), it.location, it.store_name, it.subtotal, it.quantity);
       });
     }
-    // Urutan tetap: rumah dulu, lalu Bekasi — sama dengan backend, supaya
+    // Urutan tetap: nama toko, lalu kunci — sama dengan backend, supaya
     // urutan blok tidak berubah tiap halaman dimuat.
-    return ["home", "store"].map((l) => m.get(l)).filter((g): g is NonNullable<typeof g> => !!g);
+    return Array.from(m.values()).sort((a, b) =>
+      a.storeName.localeCompare(b.storeName) || a.location.localeCompare(b.location));
   }, [cart, selectedIds, isBuyNow, ctx, buyNowProducts]);
 
   const multiToko = checkoutGroups.length > 1;
@@ -255,7 +259,7 @@ export function Checkout() {
         const awal: Record<string, ShippingRate | null> = {};
         (r.groups ?? []).forEach((g) => {
           if (g.rates.length === 0) return;
-          awal[g.location] = [...g.rates].sort((a, b) => a.cost - b.cost)[0];
+          awal[kunciToko(g)] = [...g.rates].sort((a, b) => a.cost - b.cost)[0];
         });
         setSelectedRates(awal);
       })
@@ -332,7 +336,8 @@ export function Checkout() {
         groups: checkoutGroups.map((g) => {
           if (diambil(g.location)) {
             return {
-              location: g.location as "home" | "store",
+              branch_id: g.location,
+              location: g.tempat as "home" | "store",
               fulfillment: "pickup" as const,
               shipping_courier: "",
               shipping_service: "",
@@ -344,7 +349,8 @@ export function Checkout() {
           const r = selectedRates[g.location]!;
           return {
             fulfillment: "delivery" as const,
-            location: g.location as "home" | "store",
+            branch_id: g.location,
+            location: g.tempat as "home" | "store",
             shipping_courier: r.courier,
             shipping_courier_name: r.courier_name,
             shipping_service: r.service,
@@ -395,7 +401,7 @@ export function Checkout() {
   }
 
   // Ongkir dipetakan per toko. `rateGroup(loc)` dipakai blok toko di bawah.
-  const rateGroup = (loc: string) => (rates?.groups ?? []).find((g) => g.location === loc) || null;
+  const rateGroup = (loc: string) => (rates?.groups ?? []).find((g) => kunciToko(g) === loc) || null;
   const groupedRatesFor = (loc: string) => {
     const g = rateGroup(loc);
     return g ? groupByCarrier(g.rates) : [];

@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -9,7 +10,6 @@ import { adminApi, decodeToken, type CustomerOrderDetail } from "@/lib/api";
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function formatRp(n: number): string {
   return "Rp " + Math.round(n).toLocaleString("id-ID");

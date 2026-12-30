@@ -29,11 +29,10 @@ export function PilihTempat({
   namaToko?: string;
   className?: string;
 }) {
-  // Toko online rumah (Cilangkap) digabung ke Bekasi 6 Des 2026 (migration
-  // 000092): tinggal SATU toko online, jadi "Gabungan" = Bekasi dan pemilih
-  // ini tidak punya arti. Disembunyikan; halaman memakai nilai bawaan ""
-  // (semua toko = Bekasi). Hidupkan lagi saat toko online per cabang
-  // (tahap berikutnya) menghadirkan lebih dari satu toko.
+  // TIDAK dihidupkan lagi. Sejak toko online per cabang (26 Des 2026) toko
+  // yang dilihat panel ditentukan alamat/akun (backend TokoOnlineAktif) dan
+  // backend mengabaikan `?location=`. Pindah toko = pindah alamat lewat
+  // TokoPanel di sidebar. Komponen ini sisa lama dan boleh dihapus.
   if (SATU_TOKO_ONLINE) return null;
   const opsi: { v: Tempat; label: string; Icon: typeof Store }[] = [
     { v: "", label: "Gabungan", Icon: Layers },

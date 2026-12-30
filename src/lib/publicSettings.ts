@@ -168,7 +168,7 @@ export function useStoreSettings(location?: string | null): PublicSettings | nul
       return;
     }
     let cancelled = false;
-    request<PublicSettings>("GET", `/ecom/settings?location=${encodeURIComponent(loc)}`)
+    request<PublicSettings>("GET", `/ecom/settings?cabang=${encodeURIComponent(loc)}`)
       .then((res) => {
         if (cancelled || !res) return;
         try {

@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 // AdminPesananPrint — Sprint 4 Chunk 3 (31 Jul 2026).
 // Print multiple packing slips dalam 1 page. Route: /admin/pesanan/print?ids=xxx,yyy,zzz.
 //
@@ -17,7 +18,6 @@ import { ArrowLeft, Loader2, Printer, AlertCircle } from "lucide-react";
 import { adminApi, decodeToken, type CustomerOrderDetail } from "@/lib/api";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 function fmtRp(n: number): string {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -97,7 +97,9 @@ export function AdminPesananPrint() {
     const tempat = Array.from(new Set(orders.map((o) => o.location || "store")));
     tempat.forEach((loc) => {
       if (pengirimToko[loc]) return;
-      adminApi.getSettings(loc)
+      // Semua pesanan di panel milik toko cabang panel ini (toko online per
+      // cabang, 26 Des 2026), jadi pengirimnya pengaturan toko panel.
+      adminApi.getSettings()
         .then((st) => setPengirimToko((prev) => ({ ...prev, [loc]: {
           nama: st.store_name || "Toko Bahan Kue Santi",
           alamat: st.store_pickup_address || "",

@@ -60,7 +60,7 @@ export default function App() {
         <Route path="/produk/:id" element={<Produk />} />
         {/* Halaman satu toko — semua barang yang dia jual + alamat jemputnya.
             Dibuka dari baris "Dikirim dari …" di halaman produk. */}
-        <Route path="/toko/:location" element={<Toko />} />
+        <Route path="/toko/:toko" element={<Toko />} />
         <Route path="/keranjang" element={<Keranjang />} />
         <Route path="/akun" element={<Akun />} />
         <Route path="/akun/alamat" element={<Alamat />} />

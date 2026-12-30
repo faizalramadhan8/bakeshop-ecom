@@ -1,3 +1,4 @@
+import { ECOM_ADMIN_ROLES } from "@/lib/peran";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Edit3, X, Save, Loader2, Package } from "lucide-react";
 import toast from "react-hot-toast";
@@ -6,7 +7,6 @@ import { CATEGORY_ICONS, CATEGORY_ICON_NAMES, CategoryIcon } from "@/components/
 import { AdminShell } from "@/components/AdminShell";
 import { urlUtama } from "@/lib/alamat";
 
-const ECOM_ADMIN_ROLES = ["ecom_admin", "ecom_superadmin", "superadmin"];
 
 // Kurasi kategori khusus storefront ecom — terpisah dari kategori POS.
 // Admin ecom bebas atur taxonomy customer-facing tanpa ganggu reporting POS.
